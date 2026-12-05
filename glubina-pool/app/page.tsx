@@ -9,6 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import Link from "next/link";
+import SiteFooter from "./components/SiteFooter";
+import { collectUtm, formatPhone, setTs, trackGoal } from "./lib/form";
 
 /* ============================== ДАННЫЕ ============================== */
 
@@ -267,7 +270,7 @@ function CausticsLayer() {
             Math.sin(px * 2.3 + T * 1.15) +
             Math.sin(py * 2.7 - T * 0.95) +
             Math.sin((px + py) * 1.9 + T * 0.65);
-          let v = (s + 3) / 6;
+          const v = (s + 3) / 6;
           const v2 = v * v;
           const v4 = v2 * v2;
           let inten = v4 * v4 + 0.1 * v2;
@@ -468,21 +471,6 @@ function smoothScrollTo(id: string) {
   el.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
 }
 
-// Маска телефона: всегда +7, клиент вводит только 10 цифр (8 заменяется на 7)
-function formatPhone(raw: string): string {
-  let d = raw.replace(/\D/g, "");
-  if (d.startsWith("8")) d = "7" + d.slice(1);
-  if (d.startsWith("7")) d = d.slice(1);
-  d = d.slice(0, 10);
-  let out = "+7";
-  if (d.length > 0) out += " (" + d.slice(0, 3);
-  if (d.length >= 3) out += ")";
-  if (d.length > 3) out += " " + d.slice(3, 6);
-  if (d.length > 6) out += "-" + d.slice(6, 8);
-  if (d.length > 8) out += "-" + d.slice(8, 10);
-  return out;
-}
-
 const MESSENGERS = [
   {
     id: "wa",
@@ -510,13 +498,26 @@ const MESSENGERS = [
   },
 ];
 
-function trackGoal(goal: string) {
-  const w = window as unknown as { ym?: (...args: unknown[]) => void };
-  if (typeof w.ym === "function") w.ym(114646906, "reachGoal", goal);
-}
-
 function FloatingMessengers() {
   const [open, setOpen] = useState(false);
+
+  // Закрытие по Esc и клику мимо блока
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!(e.target as Element).closest(".float-messengers")) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
+  }, [open]);
+
   return (
     <div className="float-messengers">
       {open && (
@@ -568,6 +569,10 @@ export default function Home() {
 
   const [submitState, setSubmitState] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [submitError, setSubmitError] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ phone?: string; consent?: string }>({});
+  const successTimer = useRef<number | null>(null);
+  const formStarted = useRef(false);
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
@@ -600,14 +605,35 @@ export default function Home() {
   useEffect(
     () => () => {
       if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+      if (successTimer.current !== null) window.clearTimeout(successTimer.current);
     },
     []
   );
 
   // Метка времени ставится только в браузере: бот без JS отправит форму без неё
   useEffect(() => {
-    if (tsRef.current) tsRef.current.value = String(Date.now());
+    setTs(tsRef.current);
   }, []);
+
+  // Мобильное меню: Esc, клик мимо шапки, блокировка скролла под меню
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMenuOpen(false);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!(e.target as Element).closest(".site-header")) setIsMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isMenuOpen]);
 
   const prefillAndGo = useCallback((text: string) => {
     setMessage(text);
@@ -643,15 +669,23 @@ export default function Home() {
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitState === "sending") return;
+    const errors: { phone?: string; consent?: string } = {};
     if (phone.replace(/\D/g, "").length !== 11) {
-      setSubmitState("error");
-      setSubmitError("Введите номер телефона полностью: +7 и 10 цифр.");
-      return;
+      errors.phone = "Введите номер полностью: +7 и 10 цифр.";
     }
+    if (!consent) {
+      errors.consent = "Отметьте согласие на обработку персональных данных.";
+    }
+    setFieldErrors(errors);
+    if (errors.phone || errors.consent) return;
     const form = e.currentTarget;
     setSubmitState("sending");
     setSubmitError("");
     const formData = new FormData(form);
+    // UTM-метки и источник перехода читаем при отправке — чтобы знать, откуда лид
+    for (const [key, value] of Object.entries(collectUtm())) {
+      formData.set(key, value);
+    }
     try {
       const response = await fetch("/send-form.php", { method: "POST", body: formData });
       const result = (await response.json()) as { success?: boolean; message?: string };
@@ -661,6 +695,12 @@ export default function Home() {
         form.reset();
         setMessage("");
         setPhone("+7");
+        setConsent(false);
+        // form.reset() возвращает ts к пустому defaultValue — ставим метку заново,
+        // иначе вторая заявка с той же страницы уйдёт без неё и будет отброшена
+        setTs(tsRef.current);
+        if (successTimer.current !== null) window.clearTimeout(successTimer.current);
+        successTimer.current = window.setTimeout(() => setSubmitState("idle"), 10000);
       } else {
         setSubmitState("error");
         setSubmitError(result.message || "Не удалось отправить заявку.");
@@ -677,9 +717,9 @@ export default function Home() {
         {/* ===== HEADER ===== */}
         <header className={`site-header${scrolled ? " scrolled" : ""}`}>
           <div className="header-inner">
-            <a href="/" className="logo">
+            <Link href="/" className="logo">
               Глубина<span className="logo-accent">.</span>
-            </a>
+            </Link>
             <nav className="nav-desktop" aria-label="Основная навигация">
               {NAV_LINKS.map((l) => (
                 <a
@@ -748,6 +788,7 @@ export default function Home() {
                 Бассейны
                 <br />
                 до <span className="hero-accent">глубины</span> души
+                <span className="sr-only"> — строительство бассейнов под ключ в Краснодаре и на юге России</span>
               </h1>
             </motion.div>
             <motion.p
@@ -947,6 +988,28 @@ export default function Home() {
           </div>
         </section>
 
+        {/* ===== КАЛЬКУЛЯТОР (тизер) ===== */}
+        <section className="calc-teaser">
+          <div className="calc-teaser-inner">
+            <Reveal>
+              <div className="calc-teaser-card">
+                <div className="calc-teaser-text">
+                  <span className="section-label">Калькулятор стоимости</span>
+                  <h2 className="section-title">Прикиньте бюджет бассейна за минуту</h2>
+                  <p className="section-subtitle">
+                    Размер, тип чаши, отделка и опции — покажем ориентировочную вилку цены и сроки.
+                    Точная смета — после выезда инженера.
+                  </p>
+                </div>
+                <Link href="/calculator/" className="btn-primary">
+                  Рассчитать стоимость
+                  <Icon d={ICONS.arrowRight} size={16} className="btn-arrow" />
+                </Link>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
         {/* ===== PORTFOLIO ===== */}
         <section className="portfolio" id="portfolio">
           <div className="portfolio-inner">
@@ -1119,7 +1182,17 @@ export default function Home() {
                 </div>
               </div>
 
-              <form id="form" className="contact-form" onSubmit={onSubmit}>
+              <form
+                id="form"
+                className="contact-form"
+                onSubmit={onSubmit}
+                onFocus={() => {
+                  if (!formStarted.current) {
+                    formStarted.current = true;
+                    trackGoal("form_start");
+                  }
+                }}
+              >
                 {/* Ловушка для ботов: человек это поле не видит и не заполняет */}
                 <div className="form-hp" aria-hidden="true">
                   <label htmlFor="website">Сайт</label>
@@ -1140,15 +1213,22 @@ export default function Home() {
                 <div className="form-group">
                   <label className="form-label" htmlFor="phone">Телефон</label>
                   <input
-                    className="form-input"
+                    className={`form-input${fieldErrors.phone ? " invalid" : ""}`}
                     type="tel"
                     id="phone"
                     name="phone"
                     placeholder="+7 (___) ___-__-__"
                     value={phone}
-                    onChange={(e) => setPhone(formatPhone(e.target.value))}
+                    onChange={(e) => {
+                      setPhone(formatPhone(e.target.value));
+                      if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                    }}
+                    aria-invalid={fieldErrors.phone ? true : undefined}
                     required
                   />
+                  {fieldErrors.phone && (
+                    <span className="field-error" role="alert">{fieldErrors.phone}</span>
+                  )}
                 </div>
                 <div className="form-group">
                   <label className="form-label" htmlFor="message">Сообщение</label>
@@ -1161,6 +1241,25 @@ export default function Home() {
                     onChange={(e) => setMessage(e.target.value)}
                   ></textarea>
                 </div>
+                <label className="form-consent">
+                  <input
+                    type="checkbox"
+                    name="consent"
+                    value="1"
+                    checked={consent}
+                    onChange={(e) => {
+                      setConsent(e.target.checked);
+                      if (e.target.checked) setFieldErrors((prev) => ({ ...prev, consent: undefined }));
+                    }}
+                  />
+                  <span>
+                    Я согласен на{" "}
+                    <Link href="/privacy/" target="_blank" rel="noopener noreferrer">обработку персональных данных</Link>
+                  </span>
+                </label>
+                {fieldErrors.consent && (
+                  <span className="field-error" role="alert">{fieldErrors.consent}</span>
+                )}
                 <button type="submit" className="form-submit" disabled={submitState === "sending"}>
                   {submitState === "sending" ? "Отправка…" : "Отправить заявку"}
                 </button>
@@ -1174,10 +1273,6 @@ export default function Home() {
                     {submitError}
                   </div>
                 )}
-                <p className="form-note">
-                  Нажимая кнопку, вы соглашаетесь с{" "}
-                  <a href="/privacy/">обработкой персональных данных</a>
-                </p>
               </form>
             </div>
           </div>
@@ -1214,48 +1309,7 @@ export default function Home() {
         </section>
 
         {/* ===== FOOTER ===== */}
-        <footer className="site-footer">
-          <div className="footer-inner">
-            <div className="footer-grid">
-              <div>
-                <a href="/" className="footer-logo">
-                  Глубина<span className="logo-accent">.</span>
-                </a>
-                <p className="footer-desc">
-                  Инжиниринг и строительство бассейнов в Краснодаре.
-                  Проектирование, гидравлические расчеты, монтаж оборудования.
-                </p>
-              </div>
-              <div>
-                <h4 className="footer-title">Навигация</h4>
-                <ul className="footer-list">
-                  {NAV_LINKS.map((l) => (
-                    <li key={l.id}><a href={`#${l.id}`}>{l.label}</a></li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h4 className="footer-title">Услуги</h4>
-                <ul className="footer-list">
-                  {SERVICE_PAGES.map((s) => (
-                    <li key={s.href}><a href={s.href}>{s.label}</a></li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h4 className="footer-title">Контакты</h4>
-                <ul className="footer-list">
-                  <li><span>Краснодар, Россия</span></li>
-                  <li><a href="tel:+79189332053">+7 (918) 933-20-53</a></li>
-                  <li><span>info@glubina-pool.ru</span></li>
-                </ul>
-              </div>
-            </div>
-            <div className="footer-bottom">
-              © 2026 Глубина · ИП Никифоров Д.В. · ИНН 910514818620 · ОГРНИП 325911200032287 · <a href="/privacy/">Политика конфиденциальности</a>
-            </div>
-          </div>
-        </footer>
+        <SiteFooter />
 
         {/* Пузыри поверх всей страницы */}
         <BubblesLayer />
@@ -1273,35 +1327,6 @@ export default function Home() {
                 name: f.q,
                 acceptedAnswer: { "@type": "Answer", text: f.a },
               })),
-            }),
-          }}
-        />
-        {/* JSON-LD: компания */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "HomeAndConstructionBusiness",
-              name: "Глубина",
-              url: "https://glubina-pool.ru",
-              telephone: "+79189332053",
-              email: "info@glubina-pool.ru",
-              description:
-                "Проектирование и строительство бассейнов: под ключ, поставка оборудования, монтаж, шеф-монтаж, сервис.",
-              address: {
-                "@type": "PostalAddress",
-                addressLocality: "Краснодар",
-                addressCountry: "RU",
-              },
-              areaServed: [
-                "Краснодарский край",
-                "Адыгея",
-                "Ростовская область",
-                "Ставропольский край",
-                "Крым",
-              ],
-              openingHours: "Mo-Sa 09:00-19:00",
             }),
           }}
         />

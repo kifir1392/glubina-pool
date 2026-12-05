@@ -61,6 +61,30 @@ if (strlen($name) > 300 || strlen($message) > 6000) {
     exit;
 }
 
+// Согласие на обработку ПД (152-ФЗ): в форме отдельный чекбокс, без него заявку не принимаем
+$consent = isset($_POST['consent']) ? $_POST['consent'] : '';
+if ($consent !== '1') {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'message' => 'Отметьте согласие на обработку персональных данных']);
+    exit;
+}
+
+// Источник лида: UTM-метки и referrer. Чистим управляющие символы, режем длину.
+$sourceParts = [];
+foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as $key) {
+    $value = isset($_POST[$key]) ? trim($_POST[$key]) : '';
+    $value = preg_replace('/[\x00-\x1F\x7F]/', '', $value);
+    if ($value !== '') {
+        $sourceParts[] = $key . '=' . substr($value, 0, 200);
+    }
+}
+$referrer = isset($_POST['referrer']) ? trim($_POST['referrer']) : '';
+$referrer = preg_replace('/[\x00-\x1F\x7F]/', '', $referrer);
+if ($referrer !== '') {
+    $sourceParts[] = 'referrer=' . substr($referrer, 0, 500);
+}
+$source = implode('; ', $sourceParts);
+
 // Журнал лидов: сохраняем заявку ДО отправки, чтобы не потерять её при сбое почты.
 // Папка leads/ закрыта от скачивания собственным .htaccess.
 $leadsDir = __DIR__ . '/leads';
@@ -72,13 +96,16 @@ if (!is_dir($leadsDir)) {
 }
 $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
 $logLine = date('c') . "\t" . $ip . "\t" . $name . "\t" . $phoneDigits . "\t" .
-    str_replace(["\r", "\n", "\t"], ' ', $message) . "\n";
+    str_replace(["\r", "\n", "\t"], ' ', $message) . "\t" . ($source !== '' ? $source : '-') . "\n";
 file_put_contents($leadsDir . '/leads.log', $logLine, FILE_APPEND | LOCK_EX);
 
 // Формируем письмо
 $to = 'info@glubina-pool.ru';
 $subject = 'Заявка с сайта glubina-pool.ru';
 $body = "Имя: $name\nТелефон: $phone\nСообщение: $message";
+if ($source !== '') {
+    $body .= "\nИсточник: $source";
+}
 $headers = "From: noreply@glubina-pool.ru\r\n";
 $headers .= "Content-Type: text/plain; charset=UTF-8\r\n";
 
@@ -88,6 +115,9 @@ $mailOk = mail($to, $subject, $body, $headers);
 $tgOk = false;
 if ($TG_BOT_TOKEN !== '' && $TG_CHAT_ID !== '') {
     $tgText = "Новая заявка с сайта glubina-pool.ru\nИмя: $name\nТелефон: $phone\nСообщение: $message";
+    if ($source !== '') {
+        $tgText .= "\nИсточник: $source";
+    }
     $tgUrl = 'https://api.telegram.org/bot' . $TG_BOT_TOKEN . '/sendMessage';
     $tgData = http_build_query(['chat_id' => $TG_CHAT_ID, 'text' => $tgText]);
     if (function_exists('curl_init')) {

@@ -1,0 +1,140 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import SiteHeader from "../../components/SiteHeader";
+import SiteFooter from "../../components/SiteFooter";
+import { ARTICLES } from "../articles";
+
+type Props = { params: Promise<{ slug: string }> };
+
+export function generateStaticParams() {
+  return ARTICLES.map((a) => ({ slug: a.slug }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const article = ARTICLES.find((a) => a.slug === slug);
+  if (!article) return {};
+  const url = `https://glubina-pool.ru/blog/${article.slug}/`;
+  return {
+    title: article.metaTitle,
+    description: article.description,
+    keywords: article.keywords,
+    alternates: { canonical: url },
+    openGraph: {
+      title: article.metaTitle,
+      description: article.description,
+      url,
+      type: "article",
+      publishedTime: article.date,
+      siteName: "Глубина",
+      locale: "ru_RU",
+      images: [
+        {
+          url: "/og-image.jpg",
+          width: 1200,
+          height: 630,
+          alt: "Глубина — строительство бассейнов под ключ в Краснодаре",
+        },
+      ],
+    },
+  };
+}
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("ru-RU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export default async function ArticlePage({ params }: Props) {
+  const { slug } = await params;
+  const article = ARTICLES.find((a) => a.slug === slug);
+  if (!article) notFound();
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: article.title,
+    description: article.description,
+    datePublished: article.date,
+    dateModified: article.date,
+    inLanguage: "ru",
+    image: "https://glubina-pool.ru/og-image.jpg",
+    author: {
+      "@type": "Organization",
+      name: "Глубина",
+      url: "https://glubina-pool.ru",
+    },
+    publisher: { "@id": "https://glubina-pool.ru/#organization" },
+    mainEntityOfPage: `https://glubina-pool.ru/blog/${article.slug}/`,
+  };
+
+  return (
+    <>
+      <SiteHeader />
+
+      <main className="service-hero article-hero">
+        <div className="service-hero-inner">
+          <nav className="article-breadcrumbs" aria-label="Хлебные крошки">
+            <Link href="/">Главная</Link>
+            <span aria-hidden="true">/</span>
+            <Link href="/blog/">Статьи</Link>
+          </nav>
+          <h1 className="service-hero-title article-title">{article.title}</h1>
+          <div className="article-meta">
+            <time dateTime={article.date}>{formatDate(article.date)}</time>
+            <span aria-hidden="true">·</span>
+            <span>{article.readMinutes} мин чтения</span>
+          </div>
+        </div>
+      </main>
+
+      <section className="service-section">
+        <div className="service-section-inner">
+          <article className="article-body">
+            <p className="article-intro">{article.intro}</p>
+            {article.sections.map((section, i) => (
+              <section key={i}>
+                {section.heading && <h2>{section.heading}</h2>}
+                {section.paragraphs?.map((p, j) => (
+                  <p key={j}>{p}</p>
+                ))}
+                {section.list && (
+                  <ul>
+                    {section.list.map((item, j) => (
+                      <li key={j}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+          </article>
+        </div>
+      </section>
+
+      <section className="service-cta">
+        <div className="service-cta-inner">
+          <h2>Планируете бассейн?</h2>
+          <p>
+            Прикиньте бюджет в калькуляторе или оставьте заявку — инженер разберёт
+            ваш участок и предложит решение. Выезд для оценки по Краснодару — бесплатно.
+          </p>
+          <div className="service-cta-buttons">
+            <Link href="/calculator/" className="btn-primary">Рассчитать стоимость</Link>
+            <Link href="/#contacts" className="btn-secondary">Обсудить проект</Link>
+          </div>
+        </div>
+      </section>
+
+      <SiteFooter />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+    </>
+  );
+}

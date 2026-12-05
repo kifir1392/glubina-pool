@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Link from "next/link";
 
 const styles: Record<string, CSSProperties> = {
   wrap: {
@@ -85,12 +86,12 @@ export default function NotFound() {
         </p>
 
         <div style={styles.buttons}>
-          <a href="/" style={styles.primary}>
+          <Link href="/" style={styles.primary}>
             На главную
-          </a>
-          <a href="/#form" style={styles.secondary}>
+          </Link>
+          <Link href="/#form" style={styles.secondary}>
             Оставить заявку
-          </a>
+          </Link>
         </div>
 
         <p style={styles.phone}>

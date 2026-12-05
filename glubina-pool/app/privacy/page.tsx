@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import SiteHeader from "../components/SiteHeader";
+import SiteFooter from "../components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "Политика конфиденциальности — Глубина",
@@ -28,7 +29,7 @@ export default function PrivacyPage() {
       <section className="service-section">
         <div className="service-section-inner">
           <div className="policy-body">
-            <p className="policy-updated">Редакция от 28 ноября 2026 года</p>
+            <p className="policy-updated">Редакция от 5 декабря 2026 года</p>
 
             <h2>1. Общие положения</h2>
             <p>
@@ -38,9 +39,10 @@ export default function PrivacyPage() {
               соответствии с Федеральным законом от 27.07.2006 № 152-ФЗ «О персональных данных».
             </p>
             <p>
-              Используя Сайт и отправляя формы, пользователь подтверждает согласие с условиями
-              настоящей политики. Если вы не согласны с условиями — пожалуйста, не передавайте
-              нам свои данные через формы Сайта.
+              Перед отправкой любой формы Сайта пользователь отмечает отдельное согласие
+              (чекбокс «Я согласен на обработку персональных данных») с условиями настоящей
+              политики. Если вы не согласны с условиями — пожалуйста, не передавайте нам свои
+              данные через формы Сайта.
             </p>
 
             <h2>2. Какие данные мы собираем</h2>
@@ -50,7 +52,11 @@ export default function PrivacyPage() {
               <li>текст сообщения (описание проекта, пожелания);</li>
               <li>
                 технические данные, передаваемые браузером автоматически: IP-адрес, файлы cookie,
-                сведения о действиях на Сайте (через сервис аналитики Яндекс.Метрика).
+                сведения о действиях на Сайте (через сервис аналитики Яндекс.Метрика);
+              </li>
+              <li>
+                метки рекламных кампаний (UTM) и адрес страницы, с которой вы перешли на Сайт, —
+                чтобы понимать, откуда пришла заявка.
               </li>
             </ul>
 
@@ -116,50 +122,7 @@ export default function PrivacyPage() {
         </div>
       </section>
 
-      <footer className="site-footer">
-        <div className="footer-inner">
-          <div className="footer-grid">
-            <div>
-              <a href="/" className="footer-logo">
-                Глубина<span className="logo-accent">.</span>
-              </a>
-              <p className="footer-desc">
-                Инжиниринг и строительство бассейнов в Краснодаре.
-                Проектирование, гидравлические расчеты, монтаж оборудования.
-              </p>
-            </div>
-            <div>
-              <h4 className="footer-title">Навигация</h4>
-              <ul className="footer-list">
-                <li><a href="/">Главная</a></li>
-                <li><a href="/#services">Услуги</a></li>
-                <li><a href="/#portfolio">Портфолио</a></li>
-                <li><a href="/#contacts">Контакты</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="footer-title">Услуги</h4>
-              <ul className="footer-list">
-                <li><a href="/services/proektirovanie/">Проектирование и дизайн</a></li>
-                <li><a href="/services/inzhenernye-sistemy/">Инженерные системы</a></li>
-                <li><a href="/services/stroitelstvo/">Строительство</a></li>
-                <li><a href="/services/servis/">Сервис и обслуживание</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="footer-title">Контакты</h4>
-              <ul className="footer-list">
-                <li><span>Краснодар, Россия</span></li>
-                <li><a href="tel:+79189332053">+7 (918) 933-20-53</a></li>
-                <li><span>info@glubina-pool.ru</span></li>
-              </ul>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            © 2026 Глубина · ИП Никифоров Д.В. · ИНН 910514818620 · ОГРНИП 325911200032287 · <a href="/privacy/">Политика конфиденциальности</a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

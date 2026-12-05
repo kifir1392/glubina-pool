@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
+import SiteFooter from "../../components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "Сервис и обслуживание бассейна в Краснодаре — Глубина",
@@ -96,7 +98,7 @@ export default function ServisPage() {
             Регулярное ТО, чистка, контроль химии, сезонная консервация. Продлеваем срок службы бассейна и сохраняем качество воды.
           </p>
           <div className="service-hero-buttons">
-            <a href="/#contacts" className="btn-primary">Получить расчёт</a>
+            <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
             <a href="#stages" className="btn-secondary">Этапы работ</a>
           </div>
         </div>
@@ -171,7 +173,7 @@ export default function ServisPage() {
           </div>
           <div className="price-cta">
             <p>Точный расчёт — после обсуждения задачи. Смета по пунктам, без скрытых статей.</p>
-            <a href="/#contacts" className="btn-primary">Получить расчёт</a>
+            <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
           </div>
         </div>
       </section>
@@ -184,57 +186,14 @@ export default function ServisPage() {
             Оставьте заявку — ответим в течение рабочего дня. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.
           </p>
           <div className="service-cta-buttons">
-            <a href="/#contacts" className="btn-primary">Оставить заявку</a>
+            <Link href="/#contacts" className="btn-primary">Оставить заявку</Link>
             <a href="tel:+79189332053" className="btn-secondary">+7 (918) 933-20-53</a>
           </div>
         </div>
       </section>
 
       {/* ===== FOOTER ===== */}
-      <footer className="site-footer">
-        <div className="footer-inner">
-          <div className="footer-grid">
-            <div>
-              <a href="/" className="footer-logo">
-                Глубина<span className="logo-accent">.</span>
-              </a>
-              <p className="footer-desc">
-                Инжиниринг и строительство бассейнов в Краснодаре.
-                Проектирование, гидравлические расчеты, монтаж оборудования.
-              </p>
-            </div>
-            <div>
-              <h4 className="footer-title">Навигация</h4>
-              <ul className="footer-list">
-                <li><a href="/">Главная</a></li>
-                <li><a href="/#services">Услуги</a></li>
-                <li><a href="/#portfolio">Портфолио</a></li>
-                <li><a href="/#contacts">Контакты</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="footer-title">Услуги</h4>
-              <ul className="footer-list">
-                <li><a href="/services/proektirovanie/">Проектирование и дизайн</a></li>
-                <li><a href="/services/inzhenernye-sistemy/">Инженерные системы</a></li>
-                <li><a href="/services/stroitelstvo/">Строительство</a></li>
-                <li><a href="/services/servis/">Сервис и обслуживание</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="footer-title">Контакты</h4>
-              <ul className="footer-list">
-                <li><span>Краснодар, Россия</span></li>
-                <li><a href="tel:+79189332053">+7 (918) 933-20-53</a></li>
-                <li><span>info@glubina-pool.ru</span></li>
-              </ul>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            © 2026 Глубина · ИП Никифоров Д.В. · ИНН 910514818620 · ОГРНИП 325911200032287 · <a href="/privacy/">Политика конфиденциальности</a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

@@ -85,12 +85,17 @@ export const viewport: Viewport = {
 
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "LocalBusiness",
+  "@type": ["LocalBusiness", "HomeAndConstructionBusiness"],
   "@id": "https://glubina-pool.ru/#organization",
   name: "Глубина",
   alternateName: "Glubina Pool",
   description:
-    "Проектирование и строительство бассейнов под ключ в Краснодаре и на юге России. Инженерный подход, точные расчёты, гарантия до 5 лет.",
+    "Проектирование и строительство бассейнов под ключ в Краснодаре и на юге России. Инженерный подход, точные расчёты, гарантия до 5 лет. Поставка оборудования, монтаж, шеф-монтаж, сервис.",
+  sameAs: [
+    "https://wa.me/79189332053",
+    "https://t.me/kifir1392",
+    "https://max.ru/u/f9LHodD0cOK-dmsHmHp8b3svV1DuNjpMLo7knFS1OKLIqcj2i9jSPM63dJg",
+  ],
   url: "https://glubina-pool.ru",
   telephone: "+7 (918) 933 20 53",
   email: "info@glubina-pool.ru",
@@ -121,15 +126,22 @@ const jsonLd = {
   },
   priceRange: "₽₽₽",
   foundingDate: "2014",
-  areaServed: {
-    "@type": "GeoCircle",
-    geoMidpoint: {
-      "@type": "GeoCoordinates",
-      latitude: 45.0355,
-      longitude: 38.9753,
+  areaServed: [
+    {
+      "@type": "GeoCircle",
+      geoMidpoint: {
+        "@type": "GeoCoordinates",
+        latitude: 45.0355,
+        longitude: 38.9753,
+      },
+      geoRadius: "500 км",
     },
-    geoRadius: "500 км",
-  },
+    "Краснодарский край",
+    "Адыгея",
+    "Ростовская область",
+    "Ставропольский край",
+    "Крым",
+  ],
 };
 
 export default function RootLayout({
