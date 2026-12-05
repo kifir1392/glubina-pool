@@ -13,12 +13,25 @@ export const metadata: Metadata = {
     "автоматика бассейна",
     "монтаж оборудования бассейна",
   ],
+  alternates: {
+    canonical: "https://glubina-pool.ru/services/inzhenernye-sistemy/",
+  },
   openGraph: {
     title: "Инженерные системы бассейна в Краснодаре",
     description:
       "Гидравлические расчёты, подбор оборудования, монтаж и пуско-наладка. Точные схемы обвязки.",
     url: "https://glubina-pool.ru/services/inzhenernye-sistemy/",
     type: "website",
+    siteName: "Глубина",
+    locale: "ru_RU",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Глубина — строительство бассейнов под ключ в Краснодаре",
+      },
+    ],
   },
 };
 

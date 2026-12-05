@@ -562,6 +562,7 @@ export default function Home() {
 
   const [message, setMessage] = useState("");
   const [phone, setPhone] = useState("+7");
+  const tsRef = useRef<HTMLInputElement | null>(null);
   const [flash, setFlash] = useState(false);
   const flashTimer = useRef<number | null>(null);
 
@@ -602,6 +603,11 @@ export default function Home() {
     },
     []
   );
+
+  // Метка времени ставится только в браузере: бот без JS отправит форму без неё
+  useEffect(() => {
+    if (tsRef.current) tsRef.current.value = String(Date.now());
+  }, []);
 
   const prefillAndGo = useCallback((text: string) => {
     setMessage(text);
@@ -1114,6 +1120,12 @@ export default function Home() {
               </div>
 
               <form id="form" className="contact-form" onSubmit={onSubmit}>
+                {/* Ловушка для ботов: человек это поле не видит и не заполняет */}
+                <div className="form-hp" aria-hidden="true">
+                  <label htmlFor="website">Сайт</label>
+                  <input type="text" id="website" name="website" tabIndex={-1} autoComplete="off" />
+                </div>
+                <input type="hidden" name="ts" defaultValue="" ref={tsRef} />
                 <div className="form-group">
                   <label className="form-label" htmlFor="name">Ваше имя</label>
                   <input

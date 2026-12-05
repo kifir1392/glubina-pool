@@ -12,12 +12,25 @@ export const metadata: Metadata = {
     "проект бассейна",
     "планировка чаши бассейна",
   ],
+  alternates: {
+    canonical: "https://glubina-pool.ru/services/proektirovanie/",
+  },
   openGraph: {
     title: "Проектирование и дизайн бассейна в Краснодаре",
     description:
       "3D-визуализация, планировка чаши, подбор материалов. Вы видите будущий бассейн до начала работ.",
     url: "https://glubina-pool.ru/services/proektirovanie/",
     type: "website",
+    siteName: "Глубина",
+    locale: "ru_RU",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Глубина — строительство бассейнов под ключ в Краснодаре",
+      },
+    ],
   },
 };
 

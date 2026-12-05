@@ -12,12 +12,25 @@ export const metadata: Metadata = {
     "строительство бассейна цена",
     "бассейн на участке",
   ],
+  alternates: {
+    canonical: "https://glubina-pool.ru/services/stroitelstvo/",
+  },
   openGraph: {
     title: "Строительство бассейнов под ключ в Краснодаре",
     description:
       "Полный цикл: от проекта до пуско-наладки. Гарантия до 5 лет. Точные расчёты, своя бригада.",
     url: "https://glubina-pool.ru/services/stroitelstvo/",
     type: "website",
+    siteName: "Глубина",
+    locale: "ru_RU",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Глубина — строительство бассейнов под ключ в Краснодаре",
+      },
+    ],
   },
 }; 
 

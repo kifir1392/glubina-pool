@@ -13,12 +13,25 @@ export const metadata: Metadata = {
     "ремонт бассейна",
     "контроль химии бассейна",
   ],
+  alternates: {
+    canonical: "https://glubina-pool.ru/services/servis/",
+  },
   openGraph: {
     title: "Сервис и обслуживание бассейна в Краснодаре",
     description:
       "Регулярное ТО, чистка, контроль химии, сезонная консервация. Продлеваем срок службы бассейна.",
     url: "https://glubina-pool.ru/services/servis/",
     type: "website",
+    siteName: "Глубина",
+    locale: "ru_RU",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Глубина — строительство бассейнов под ключ в Краснодаре",
+      },
+    ],
   },
 };
 
