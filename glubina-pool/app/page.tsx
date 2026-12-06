@@ -11,6 +11,9 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import Link from "next/link";
 import SiteFooter from "./components/SiteFooter";
+import PortfolioCarousel from "./components/PortfolioCarousel";
+import ReviewsCarousel from "./components/ReviewsCarousel";
+import { PORTFOLIO_ITEMS, REVIEW_ITEMS } from "./content.generated";
 import { collectUtm, formatPhone, setTs, trackGoal } from "./lib/form";
 
 /* ============================== ДАННЫЕ ============================== */
@@ -77,6 +80,7 @@ function Icon({
 const NAV_LINKS = [
   { id: "services", label: "Услуги" },
   { id: "portfolio", label: "Портфолио" },
+  ...(REVIEW_ITEMS.length > 0 ? [{ id: "reviews", label: "Отзывы" }] : []),
   { id: "about", label: "О компании" },
   { id: "contacts", label: "Контакты" },
 ];
@@ -169,27 +173,6 @@ const SERVICE_PAGES = [
   { href: "/services/inzhenernye-sistemy/", label: "Инженерные системы" },
   { href: "/services/stroitelstvo/", label: "Строительство" },
   { href: "/services/servis/", label: "Сервис и обслуживание" },
-];
-
-const PORTFOLIO = [
-  {
-    location: "Краснодар",
-    title: "Частный бассейн 8×4 м",
-    specs: "Система перелива, подогрев тепловым насосом, автоматика pH/Cl.",
-    bg: undefined as string | undefined,
-  },
-  {
-    location: "Геленджик",
-    title: "SPA-зона с бассейном",
-    specs: "Интеграция с ландшафтом, подсветка LED, система противотока, джакузи.",
-    bg: "linear-gradient(135deg, #0f4c75 0%, #0a1628 100%)",
-  },
-  {
-    location: "Анапа",
-    title: "Бассейн с панорамным видом",
-    specs: "Infinity-edge, стеклянная стена, система подогрева, автоматическая химия.",
-    bg: "linear-gradient(135deg, #1a365d 0%, #0a1628 100%)",
-  },
 ];
 
 const FAQ = [
@@ -1021,40 +1004,29 @@ export default function Home() {
                 150+ бассейнов по всему югу России. Посмотрите, что мы создали для наших клиентов.
               </p>
             </Reveal>
-            <div className="portfolio-grid">
-              {PORTFOLIO.map((p, i) => (
-                <Reveal key={p.title} delay={i * 0.08}>
-                  <div className="portfolio-card">
-                    <div
-                      className="portfolio-image"
-                      style={p.bg ? { background: p.bg } : undefined}
-                    >
-                      <span className="portfolio-placeholder">Фото проекта</span>
-                      <div className="portfolio-overlay">
-                        <button
-                          type="button"
-                          className="portfolio-overlay-btn"
-                          onClick={() =>
-                            prefillAndGo(
-                              `Здравствуйте! Понравился проект «${p.title}» (${p.location}). Хочу похожий — обсудим?`
-                            )
-                          }
-                        >
-                          Хочу похожий
-                        </button>
-                      </div>
-                    </div>
-                    <div className="portfolio-info">
-                      <div className="portfolio-location">{p.location}</div>
-                      <h3 className="portfolio-title">{p.title}</h3>
-                      <p className="portfolio-specs">{p.specs}</p>
-                    </div>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
+            <Reveal delay={0.1}>
+              <PortfolioCarousel items={PORTFOLIO_ITEMS} onWantSimilar={prefillAndGo} />
+            </Reveal>
           </div>
         </section>
+
+        {/* ===== ОТЗЫВЫ (появляются, когда есть хотя бы один отзыв в content/reviews) ===== */}
+        {REVIEW_ITEMS.length > 0 && (
+          <section className="reviews" id="reviews">
+            <div className="reviews-inner">
+              <Reveal>
+                <span className="section-label">Отзывы</span>
+                <h2 className="section-title">Что говорят наши клиенты</h2>
+                <p className="section-subtitle">
+                  Истории владельцев бассейнов — от первого звонка до первого сезона.
+                </p>
+              </Reveal>
+              <Reveal delay={0.1}>
+                <ReviewsCarousel items={REVIEW_ITEMS} />
+              </Reveal>
+            </div>
+          </section>
+        )}
 
         {/* ===== ABOUT ===== */}
         <section className="about" id="about">

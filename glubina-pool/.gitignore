@@ -17,6 +17,10 @@
 /.next/
 /out/
 
+# генерируется из content/ скриптом scripts/build-content.mjs
+/public/content/
+/app/content.generated.ts
+
 # production
 /build
 

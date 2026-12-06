@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { REVIEW_ITEMS } from "../content.generated";
 
 const LINKS = [
   { href: "/", label: "Главная" },
   { href: "/#services", label: "Услуги" },
   { href: "/#portfolio", label: "Портфолио" },
+  ...(REVIEW_ITEMS.length > 0 ? [{ href: "/#reviews", label: "Отзывы" }] : []),
   { href: "/#about", label: "О компании" },
   { href: "/blog/", label: "Статьи" },
   { href: "/#contacts", label: "Контакты" },
