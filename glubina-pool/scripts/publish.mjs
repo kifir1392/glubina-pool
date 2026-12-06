@@ -5,7 +5,7 @@
 // Реквизиты FTP читаются из config.py генератора КП — в этом файле секретов нет.
 import fs from "node:fs";
 import path from "node:path";
-import { execFile, spawn } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 
@@ -116,6 +116,12 @@ if (failed.length > 0) {
 
 if (failed.length === 0) {
   console.log(`\nГОТОВО: сайт обновлён — https://glubina-pool.ru (${files.length} файлов).`);
+  // Уведомляем поисковики об обновлённых страницах (Яндекс/Bing). Сбой не критичен.
+  console.log("\nУведомляю поисковики (IndexNow)...");
+  const ping = spawnSync("node", [path.join(ROOT, "scripts", "indexnow.mjs")], { stdio: "inherit" });
+  if (ping.status !== 0) {
+    console.log("IndexNow не сработал — поисковики найдут страницы через sitemap, это не критично.");
+  }
   process.exit(0);
 } else {
   console.log(`\nВНИМАНИЕ: ${failed.length} файлов не загружены. Запустите скрипт ещё раз или попросите ассистента.`);
