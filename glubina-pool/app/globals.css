@@ -1001,6 +1001,8 @@ a {
   color: rgba(255, 255, 255, 0.8);
   margin: 0 0 24px;
 }
+.price-cta .btn-primary,
+.price-cta .btn-secondary { margin: 0 6px 8px; }
 
 .service-cta {
   padding: 80px 20px;
@@ -1997,6 +1999,22 @@ body::after {
 .calc-option.active {
   border-color: #3b82f6;
   background: rgba(37, 99, 235, 0.14);
+}
+.calc-options-single { grid-template-columns: 1fr; }
+.calc-option.disabled { cursor: default; opacity: 0.75; }
+.calc-option.disabled input { cursor: default; }
+.calc-option.disabled:hover { border-color: rgba(255, 255, 255, 0.1); }
+.calc-option.disabled.active:hover { border-color: #3b82f6; }
+.calc-promo {
+  align-self: flex-start;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .calc-side {

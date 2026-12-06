@@ -6,31 +6,79 @@ import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import { collectUtm, formatPhone, setTs, trackGoal } from "../lib/form";
 
-/* Ценовые ориентиры. База — прайс сайта: «под ключ 4×2,5 м от 800 000 ₽»
-   со стартовым набором оборудования, т.е. ~80 000 ₽/м² зеркала воды.
-   Это предварительная вилка, не оферта: финальная смета — после выезда инженера. */
-const BASE_PER_M2 = 80000;
+/* Цены — из рабочих прайсов компании (декабрь 2026):
+   чаша и стройка — прайс «Стоимость строительных работ»;
+   оборудование, закладные и обвязка — розница прайсов поставщиков;
+   монтаж — прайс «Услуги». Для каждого размера заранее посчитан комплект:
+   фильтрационная установка по объёму, 1 скиммер, 2 форсунки, 1 фонарь
+   с трансформатором, трубная обвязка, стартовая химия.
+   Расчёт предварительный (±10–15%), не оферта. */
 
-const BOWLS = [
-  { id: "concrete", label: "Бетонная чаша", desc: "Любая форма и размер, мозаика, infinity-edge", mult: 1, days: "45–90 дней" },
-  { id: "composite", label: "Композитная чаша", desc: "Готовая заводская чаша, гелькоут, быстрый запуск", mult: 0.8, days: "от 10 дней" },
-] as const;
+type SizePrice = {
+  l: number;
+  w: number;
+  bowl: number;
+  build: number;
+  equip: number;
+  install: number;
+  heat: number;
+  autoclean: number;
+};
 
-const FINISHES = [
-  { id: "film", label: "Плёнка ПВХ", mult: 1 },
-  { id: "mosaic", label: "Мозаика", mult: 1.15 },
-  { id: "premium", label: "Премиум-отделка", mult: 1.3 },
-] as const;
+/* Строки соответствуют заводской линейке чаш (прайс стройбригады),
+   сверху вниз: Гибралтар, Ла-Манш, Виктория 11, Венесуэла Элит/Комфорт,
+   Майами, Виктория 9, Сальвадор, Борнео, Родос Элит/Комфорт, Венеция,
+   Лагуна, Майорка 7, Виктория 7, Корфу, Касабланка, Майорка 6, Атланта,
+   Гренада, Виктория 6, Майорка 5, Барселона, Меридиан, Морж 12, Гавана, Морж 2. */
+const SIZES: SizePrice[] = [
+  { l: 12.0, w: 4.35, bowl: 1618710, build: 750000, equip: 278821, install: 53000, heat: 280520, autoclean: 109900 },
+  { l: 11.0, w: 4.1, bowl: 1201850, build: 650000, equip: 251658, install: 53000, heat: 201062, autoclean: 109900 },
+  { l: 11.0, w: 3.6, bowl: 1345500, build: 600000, equip: 271576, install: 53000, heat: 201062, autoclean: 109900 },
+  { l: 10.3, w: 4.25, bowl: 1556100, build: 550000, equip: 271576, install: 53000, heat: 201062, autoclean: 109900 },
+  { l: 10.3, w: 3.95, bowl: 1060800, build: 550000, equip: 233380, install: 53000, heat: 201062, autoclean: 109900 },
+  { l: 9.4, w: 4.1, bowl: 1096550, build: 550000, equip: 208714, install: 51000, heat: 182356, autoclean: 109900 },
+  { l: 9.4, w: 3.6, bowl: 1214200, build: 500000, equip: 228368, install: 53000, heat: 182356, autoclean: 109900 },
+  { l: 9.3, w: 4.25, bowl: 1118650, build: 500000, equip: 228368, install: 53000, heat: 182356, autoclean: 109900 },
+  { l: 8.5, w: 3.6, bowl: 978900, build: 450000, equip: 226872, install: 50500, heat: 189566, autoclean: 109900 },
+  { l: 8.3, w: 4.25, bowl: 984100, build: 450000, equip: 188309, install: 51000, heat: 182356, autoclean: 109900 },
+  { l: 8.3, w: 3.9, bowl: 924300, build: 450000, equip: 188416, install: 50500, heat: 159151, autoclean: 109900 },
+  { l: 8.2, w: 4.0, bowl: 956150, build: 450000, equip: 226872, install: 50500, heat: 189566, autoclean: 109900 },
+  { l: 8.0, w: 2.8, bowl: 689000, build: 430000, equip: 184197, install: 50500, heat: 189566, autoclean: 109900 },
+  { l: 7.8, w: 3.4, bowl: 859950, build: 430000, equip: 188416, install: 50500, heat: 159151, autoclean: 109900 },
+  { l: 7.7, w: 3.6, bowl: 904800, build: 430000, equip: 188416, install: 50500, heat: 159151, autoclean: 109900 },
+  { l: 7.5, w: 3.6, bowl: 918450, build: 430000, equip: 188416, install: 50500, heat: 159151, autoclean: 109900 },
+  { l: 7.3, w: 4.25, bowl: 904150, build: 400000, equip: 184197, install: 50500, heat: 189566, autoclean: 109900 },
+  { l: 6.4, w: 3.4, bowl: 696150, build: 400000, equip: 181320, install: 50500, heat: 189566, autoclean: 109900 },
+  { l: 6.5, w: 3.5, bowl: 671450, build: 400000, equip: 146454, install: 50500, heat: 124932, autoclean: 109900 },
+  { l: 6.4, w: 2.8, bowl: 525850, build: 400000, equip: 146454, install: 50500, heat: 124932, autoclean: 109900 },
+  { l: 6.0, w: 3.6, bowl: 803400, build: 400000, equip: 184197, install: 50500, heat: 189566, autoclean: 109900 },
+  { l: 5.05, w: 3.4, bowl: 564200, build: 400000, equip: 190684, install: 50500, heat: 124932, autoclean: 109900 },
+  { l: 5.1, w: 2.55, bowl: 455000, build: 350000, equip: 145576, install: 50500, heat: 124932, autoclean: 109900 },
+  { l: 4.05, w: 2.5, bowl: 374400, build: 320000, equip: 144658, install: 50500, heat: 124932, autoclean: 109900 },
+  { l: 3.0, w: 2.4, bowl: 255450, build: 250000, equip: 144658, install: 50500, heat: 124932, autoclean: 109900 },
+  { l: 2.9, w: 2.8, bowl: 183950, build: 200000, equip: 140938, install: 50500, heat: 124932, autoclean: 109900 },
+  { l: 1.7, w: 1.7, bowl: 167700, build: 200000, equip: 140938, install: 50500, heat: 124932, autoclean: 109900 },
+];
 
-const OPTIONS = [
-  { id: "heat", label: "Подогрев (тепловой насос)", note: "сезон с апреля по октябрь", add: 180000 },
-  { id: "counterflow", label: "Противоток", note: "плавание на месте, массаж струёй", add: 120000 },
-  { id: "auto", label: "Автоматика химии", note: "дозирование pH и хлора без рутины", add: 90000 },
-  { id: "overflow", label: "Переливная система", note: "зеркало воды вровень с бортом", mult: 0.25 },
-] as const;
+const DOZ_STATION = 122500; // станция автоматического обеззараживания (дозирование pH/хлор)
+const DOZBOX = 192000; // станция управления промывкой — дозирует химию тоже
+const INSTALL_HEAT = 18125; // монтаж подогрева, прайс «Услуги»
+const INSTALL_DOZ = 10500; // монтаж станции дозации
+const INSTALL_DOZBOX = 26000; // монтаж станции DOZBOX 2
+const PROMO_RATE = 0.2; // «Зимняя акция»: −20% на монтажные работы
 
-type BowlId = (typeof BOWLS)[number]["id"];
-type FinishId = (typeof FINISHES)[number]["id"];
+function pickSize(l: number, w: number): SizePrice {
+  let best = SIZES[0];
+  let bestScore = Infinity;
+  for (const s of SIZES) {
+    const score = Math.abs(l - s.l) / s.l + Math.abs(w - s.w) / s.w;
+    if (score < bestScore) {
+      bestScore = score;
+      best = s;
+    }
+  }
+  return best;
+}
 
 function round10k(n: number): number {
   return Math.round(n / 10000) * 10000;
@@ -43,9 +91,9 @@ function money(n: number): string {
 export default function CalculatorPage() {
   const [length, setLength] = useState(6);
   const [width, setWidth] = useState(3);
-  const [bowl, setBowl] = useState<BowlId>("concrete");
-  const [finish, setFinish] = useState<FinishId>("film");
-  const [options, setOptions] = useState<string[]>([]);
+  const [heat, setHeat] = useState(false);
+  const [autoCl, setAutoCl] = useState(false);
+  const [autoBw, setAutoBw] = useState(false);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("+7");
@@ -64,36 +112,33 @@ export default function CalculatorPage() {
     };
   }, []);
 
-  // Композитные чаши — заводская линейка до 8 м; длиннее делаем бетон
-  const maxLength = bowl === "composite" ? 8 : 12;
-  const effectiveLength = Math.min(length, maxLength);
-  const area = effectiveLength * width;
+  const area = length * width;
+  const size = pickSize(length, width);
 
-  const bowlData = BOWLS.find((b) => b.id === bowl)!;
-  const finishMult = bowl === "composite" ? 1 : FINISHES.find((f) => f.id === finish)!.mult;
-  const base = area * BASE_PER_M2 * bowlData.mult * finishMult;
-  const optionsAdd = OPTIONS.filter((o) => options.includes(o.id)).reduce(
-    (sum, o) => sum + ("add" in o ? o.add : base * o.mult),
-    0
-  );
-  const total = base + optionsAdd;
-  const low = round10k(total * 0.9);
-  const high = round10k(total * 1.15);
+  // Станция промывки уже дозирует химию — отдельная станция не нужна
+  const disinfection = autoCl || autoBw;
+  const heatEquip = heat ? size.heat : 0;
+  const autoEquip = autoBw ? DOZBOX + size.autoclean : autoCl ? DOZ_STATION : 0;
+  const installBase =
+    size.install + (heat ? INSTALL_HEAT : 0) + (autoBw ? INSTALL_DOZBOX : autoCl ? INSTALL_DOZ : 0);
+  const discount = Math.round(installBase * PROMO_RATE);
+  const installTotal = installBase - discount;
+  const equipTotal = size.equip + heatEquip + autoEquip;
+  const total = size.bowl + size.build + equipTotal + installTotal;
+  const totalRounded = round10k(total);
 
-  const toggleOption = (id: string) => {
-    setOptions((prev) => (prev.includes(id) ? prev.filter((o) => o !== id) : [...prev, id]));
+  const toggleBackwash = () => {
+    const next = !autoBw;
+    setAutoBw(next);
+    if (next) setAutoCl(true);
   };
 
-  const configText = () => {
-    const finishLabel = bowl === "composite" ? "гелькоут" : FINISHES.find((f) => f.id === finish)!.label;
-    const optionLabels = OPTIONS.filter((o) => options.includes(o.id)).map((o) => o.label);
-    return (
-      `Расчёт с калькулятора: ${effectiveLength}×${width} м (${area} м²), ` +
-      `${bowlData.label.toLowerCase()}, отделка: ${finishLabel.toLowerCase()}` +
-      (optionLabels.length ? `, опции: ${optionLabels.join(", ").toLowerCase()}` : "") +
-      `. Ориентир: ${money(low)}–${money(high)} ₽.`
-    );
-  };
+  const configText = () =>
+    `Расчёт с калькулятора: ${length}×${width} м (${area} м²), ` +
+    `подогрев: ${heat ? "да" : "нет"}, ` +
+    `автоматическое обеззараживание: ${disinfection ? "да" : "нет"}, ` +
+    `автоматическая промывка фильтра: ${autoBw ? "да" : "нет"}. ` +
+    `Ориентир под ключ: ≈ ${money(totalRounded)} ₽ (скидка −20% на монтаж учтена).`;
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -145,8 +190,8 @@ export default function CalculatorPage() {
           <span className="section-label">Калькулятор</span>
           <h1 className="service-hero-title">Стоимость бассейна под ключ</h1>
           <p className="service-hero-subtitle">
-            Соберите конфигурацию — покажем ориентировочную вилку цены и сроки.
-            Это предварительный расчёт, не оферта: точная смета — после выезда инженера.
+            Укажите размер и опции — покажем примерную стоимость под ключ: чаша, стройка,
+            оборудование, закладные и монтаж. Зимняя акция: −20% на монтажные работы.
           </p>
         </div>
       </main>
@@ -157,121 +202,114 @@ export default function CalculatorPage() {
             <div className="calc-controls">
               <div className="calc-field">
                 <div className="calc-field-head">
-                  <span className="calc-label">Длина чаши</span>
-                  <span className="calc-value">{effectiveLength} м</span>
+                  <span className="calc-label">Длина бассейна</span>
+                  <span className="calc-value">{length} м</span>
                 </div>
                 <input
                   type="range"
                   className="calc-range"
                   min={3}
-                  max={maxLength}
+                  max={12}
                   step={0.5}
-                  value={effectiveLength}
+                  value={length}
                   onChange={(e) => setLength(Number(e.target.value))}
-                  aria-label="Длина чаши, метров"
+                  aria-label="Длина бассейна, метров"
                 />
               </div>
 
               <div className="calc-field">
                 <div className="calc-field-head">
-                  <span className="calc-label">Ширина чаши</span>
+                  <span className="calc-label">Ширина бассейна</span>
                   <span className="calc-value">{width} м</span>
                 </div>
                 <input
                   type="range"
                   className="calc-range"
                   min={2}
-                  max={5}
+                  max={4.5}
                   step={0.5}
                   value={width}
                   onChange={(e) => setWidth(Number(e.target.value))}
-                  aria-label="Ширина чаши, метров"
+                  aria-label="Ширина бассейна, метров"
                 />
                 <p className="calc-hint">Зеркало воды: {area} м²</p>
               </div>
 
               <div className="calc-field">
-                <span className="calc-label">Тип чаши</span>
-                <div className="calc-choices">
-                  {BOWLS.map((b) => (
-                    <button
-                      key={b.id}
-                      type="button"
-                      className={`calc-choice${bowl === b.id ? " active" : ""}`}
-                      aria-pressed={bowl === b.id}
-                      onClick={() => setBowl(b.id)}
-                    >
-                      <strong>{b.label}</strong>
-                      <span>{b.desc}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="calc-field">
-                <span className="calc-label">Отделка</span>
-                {bowl === "composite" ? (
-                  <p className="calc-hint">
-                    Композитная чаша поставляется с заводским покрытием гелькоут — отделка включена.
-                  </p>
-                ) : (
-                  <div className="calc-choices calc-choices-row">
-                    {FINISHES.map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        className={`calc-choice${finish === f.id ? " active" : ""}`}
-                        aria-pressed={finish === f.id}
-                        onClick={() => setFinish(f.id)}
-                      >
-                        <strong>{f.label}</strong>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="calc-field">
                 <span className="calc-label">Опции</span>
-                <div className="calc-options">
-                  {OPTIONS.map((o) => (
-                    <label key={o.id} className={`calc-option${options.includes(o.id) ? " active" : ""}`}>
-                      <input
-                        type="checkbox"
-                        checked={options.includes(o.id)}
-                        onChange={() => toggleOption(o.id)}
-                      />
-                      <span className="calc-option-text">
-                        <strong>{o.label}</strong>
-                        <span>{o.note}</span>
+                <div className="calc-options calc-options-single">
+                  <label className={`calc-option${heat ? " active" : ""}`}>
+                    <input type="checkbox" checked={heat} onChange={() => setHeat(!heat)} />
+                    <span className="calc-option-text">
+                      <strong>Подогрев воды</strong>
+                      <span>комфортная температура с апреля по октябрь</span>
+                    </span>
+                  </label>
+                  <label className={`calc-option${disinfection ? " active" : ""}${autoBw ? " disabled" : ""}`}>
+                    <input
+                      type="checkbox"
+                      checked={disinfection}
+                      disabled={autoBw}
+                      onChange={() => setAutoCl(!autoCl)}
+                    />
+                    <span className="calc-option-text">
+                      <strong>Автоматическое обеззараживание</strong>
+                      <span>
+                        {autoBw
+                          ? "уже входит в станцию промывки"
+                          : "химия дозируется автоматически, без рутины"}
                       </span>
-                    </label>
-                  ))}
+                    </span>
+                  </label>
+                  <label className={`calc-option${autoBw ? " active" : ""}`}>
+                    <input type="checkbox" checked={autoBw} onChange={toggleBackwash} />
+                    <span className="calc-option-text">
+                      <strong>Автоматическая промывка фильтра</strong>
+                      <span>фильтр промывается сам по расписанию</span>
+                    </span>
+                  </label>
                 </div>
+                <p className="calc-hint">
+                  В базовый комплект уже входят: фильтрационная установка, 1 скиммер,
+                  2 форсунки, 1 фонарь, трубная обвязка и стартовый набор химии.
+                </p>
               </div>
             </div>
 
             <div className="calc-side">
               <div className="calc-result" aria-live="polite">
-                <span className="calc-label">Ориентировочная стоимость</span>
+                <span className="calc-label">Примерная стоимость под ключ</span>
                 <div className="calc-price">
-                  {money(low)} – {money(high)} <span className="calc-currency">₽</span>
+                  ≈ {money(totalRounded)} <span className="calc-currency">₽</span>
+                </div>
+                <div className="calc-promo">
+                  Зимняя акция: −20% на монтажные работы · выгода {money(discount)} ₽
+                </div>
+                <div className="calc-result-row">
+                  <span>Чаша бассейна</span>
+                  <strong>{money(size.bowl)} ₽</strong>
+                </div>
+                <div className="calc-result-row">
+                  <span>Строительные работы</span>
+                  <strong>{money(size.build)} ₽</strong>
+                </div>
+                <div className="calc-result-row">
+                  <span>Оборудование и закладные</span>
+                  <strong>{money(equipTotal)} ₽</strong>
+                </div>
+                <div className="calc-result-row">
+                  <span>Монтажные работы (−20%)</span>
+                  <strong>{money(installTotal)} ₽</strong>
                 </div>
                 <div className="calc-result-row">
                   <span>Срок строительства</span>
-                  <strong>{bowlData.days}</strong>
-                </div>
-                <div className="calc-result-row">
-                  <span>Конфигурация</span>
-                  <strong>
-                    {effectiveLength}×{width} м · {bowlData.label.toLowerCase()}
-                    {bowl === "concrete" ? ` · ${FINISHES.find((f) => f.id === finish)!.label.toLowerCase()}` : ""}
-                  </strong>
+                  <strong>от 10 дней</strong>
                 </div>
                 <p className="calc-disclaimer">
-                  Предварительный ориентир со стартовым набором оборудования, не оферта.
-                  Финальная смета зависит от геологии участка, логистики и состава работ —
-                  считаем по пунктам после бесплатного выезда инженера по Краснодару.
+                  Расчёт под ключ: чаша, стройка, оборудование, закладные, монтаж и пуско-наладка.
+                  Это предварительный ориентир (±10–15%), не оферта. Финальная смета — после
+                  бесплатного выезда инженера по Краснодару: грунты, подъезд техники и логистика
+                  могут изменить цену.
                 </p>
               </div>
 
