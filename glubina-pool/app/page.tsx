@@ -14,7 +14,7 @@ import SiteFooter from "./components/SiteFooter";
 import PortfolioCarousel from "./components/PortfolioCarousel";
 import ReviewsCarousel from "./components/ReviewsCarousel";
 import { PORTFOLIO_ITEMS, REVIEW_ITEMS } from "./content.generated";
-import { collectUtm, formatPhone, setTs, trackGoal } from "./lib/form";
+import { collectUtm, formatPhone, resetTs, setTs, trackGoal } from "./lib/form";
 
 /* ============================== ДАННЫЕ ============================== */
 
@@ -679,9 +679,10 @@ export default function Home() {
         setMessage("");
         setPhone("+7");
         setConsent(false);
-        // form.reset() возвращает ts к пустому defaultValue — ставим метку заново,
-        // иначе вторая заявка с той же страницы уйдёт без неё и будет отброшена
-        setTs(tsRef.current);
+        // form.reset() возвращает ts к пустому defaultValue — ставим метку заново
+        // («3 секунды назад»), иначе вторая заявка уйдёт без неё или попадёт
+        // под правило «быстрее 2 секунд» и будет потеряна
+        resetTs(tsRef.current);
         if (successTimer.current !== null) window.clearTimeout(successTimer.current);
         successTimer.current = window.setTimeout(() => setSubmitState("idle"), 10000);
       } else {

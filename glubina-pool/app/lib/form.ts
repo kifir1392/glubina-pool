@@ -21,6 +21,13 @@ export function setTs(input: HTMLInputElement | null) {
   if (input) input.value = String(Date.now());
 }
 
+// Метка после успешной отправки: «3 секунды назад». Повторная заявка сразу
+// после успеха не должна попадать под антиспам-правило «быстрее 2 секунд» —
+// иначе теряется реальный лид (клиент пересчитал смету и отправил снова).
+export function resetTs(input: HTMLInputElement | null) {
+  if (input) input.value = String(Date.now() - 3000);
+}
+
 export function trackGoal(goal: string) {
   const w = window as unknown as { ym?: (...args: unknown[]) => void };
   if (typeof w.ym === "function") w.ym(114646906, "reachGoal", goal);

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
-import { collectUtm, formatPhone, setTs, trackGoal } from "../lib/form";
+import { collectUtm, formatPhone, resetTs, setTs, trackGoal } from "../lib/form";
 
 /* Цены — из рабочих прайсов компании (декабрь 2026):
    чаша и стройка — прайс «Стоимость строительных работ»;
@@ -168,7 +168,9 @@ export default function CalculatorPage() {
         setName("");
         setPhone("+7");
         setConsent(false);
-        setTs(tsRef.current);
+        // «3 секунды назад»: повторная заявка с новым расчётом не должна
+        // попадать под антиспам-правило «быстрее 2 секунд»
+        resetTs(tsRef.current);
         if (successTimer.current !== null) window.clearTimeout(successTimer.current);
         successTimer.current = window.setTimeout(() => setSubmitState("idle"), 10000);
       } else {

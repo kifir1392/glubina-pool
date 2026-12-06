@@ -45,6 +45,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
 }
 
 .logo {
@@ -61,11 +62,13 @@ a {
 .nav-desktop {
   display: none;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 2rem;
 }
 
 .nav-link {
   color: #d1d5db;
+  white-space: nowrap;
   transition: color 0.3s;
 }
 
@@ -114,7 +117,7 @@ a {
   text-align: center;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .nav-desktop {
     display: flex;
   }
@@ -123,6 +126,24 @@ a {
   }
   .mobile-menu {
     display: none;
+  }
+}
+
+/* Средняя ширина: полное меню не помещается — уплотняем */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .nav-desktop {
+    gap: 1.1rem;
+  }
+  .nav-desktop .nav-link {
+    font-size: 0.9rem;
+  }
+  .nav-desktop .header-phone {
+    font-size: 0.85rem;
+  }
+  .nav-desktop .btn-nav {
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
   }
 }
 

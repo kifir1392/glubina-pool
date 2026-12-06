@@ -22,9 +22,32 @@ $name = isset($_POST['name']) ? trim($_POST['name']) : '';
 $phone = isset($_POST['phone']) ? trim($_POST['phone']) : '';
 $message = isset($_POST['message']) ? trim($_POST['message']) : '';
 
+// Журнал лидов: папка создаётся до антиспам-проверок, чтобы фиксировать
+// и отброшенные заявки. Папка leads/ закрыта от скачивания своим .htaccess.
+$leadsDir = __DIR__ . '/leads';
+if (!is_dir($leadsDir)) {
+    mkdir($leadsDir, 0755, true);
+    file_put_contents($leadsDir . '/.htaccess',
+        "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n" .
+        "<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n");
+}
+$ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+
+// Отброшенные антиспамом заявки пишем в spam.log: посетителю по-прежнему
+// отвечаем «успех» (бот не должен понять защиту), но потерянная реальная
+// заявка остаётся видимой для владельца сайта.
+function logSpam($reason) {
+    global $leadsDir, $ip, $name, $phone, $message;
+    $clean = function ($v) { return str_replace(["\r", "\n", "\t"], ' ', (string)$v); };
+    $line = date('c') . "\t" . $ip . "\t" . $reason . "\t" . $clean($name) . "\t" .
+        $clean($phone) . "\t" . substr($clean($message), 0, 500) . "\n";
+    @file_put_contents($leadsDir . '/spam.log', $line, FILE_APPEND | LOCK_EX);
+}
+
 // Антиспам: поле-ловушка website человек не заполняет, бот — заполняет.
 // Боту отвечаем «успех», чтобы не пытался обойти защиту.
 if (!empty($_POST['website'])) {
+    logSpam('honeypot');
     echo json_encode(['success' => true, 'message' => 'Заявка отправлена']);
     exit;
 }
@@ -35,6 +58,7 @@ if (!empty($_POST['website'])) {
 $ts = isset($_POST['ts']) ? (float)$_POST['ts'] : 0;
 $elapsedMs = microtime(true) * 1000 - $ts;
 if ($ts <= 0 || $elapsedMs > 86400000 || $elapsedMs < -60000 || ($elapsedMs >= 0 && $elapsedMs < 2000)) {
+    logSpam('ts elapsed=' . (int)$elapsedMs);
     echo json_encode(['success' => true, 'message' => 'Заявка отправлена']);
     exit;
 }
@@ -86,15 +110,6 @@ if ($referrer !== '') {
 $source = implode('; ', $sourceParts);
 
 // Журнал лидов: сохраняем заявку ДО отправки, чтобы не потерять её при сбое почты.
-// Папка leads/ закрыта от скачивания собственным .htaccess.
-$leadsDir = __DIR__ . '/leads';
-if (!is_dir($leadsDir)) {
-    mkdir($leadsDir, 0755, true);
-    file_put_contents($leadsDir . '/.htaccess',
-        "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n" .
-        "<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n");
-}
-$ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
 $logLine = date('c') . "\t" . $ip . "\t" . $name . "\t" . $phoneDigits . "\t" .
     str_replace(["\r", "\n", "\t"], ' ', $message) . "\t" . ($source !== '' ? $source : '-') . "\n";
 file_put_contents($leadsDir . '/leads.log', $logLine, FILE_APPEND | LOCK_EX);
@@ -113,6 +128,7 @@ $mailOk = mail($to, $subject, $body, $headers);
 
 // Дублируем в Telegram, если настроен
 $tgOk = false;
+$tgErr = '';
 if ($TG_BOT_TOKEN !== '' && $TG_CHAT_ID !== '') {
     $tgText = "Новая заявка с сайта glubina-pool.ru\nИмя: $name\nТелефон: $phone\nСообщение: $message";
     if ($source !== '') {
@@ -130,6 +146,9 @@ if ($TG_BOT_TOKEN !== '' && $TG_CHAT_ID !== '') {
         ]);
         $tgResp = curl_exec($ch);
         $tgOk = $tgResp !== false && strpos($tgResp, '"ok":true') !== false;
+        if (!$tgOk) {
+            $tgErr = substr(preg_replace('/[\x00-\x1F\x7F]/', ' ', (string)$tgResp), 0, 200);
+        }
         curl_close($ch);
     } else {
         $ctx = stream_context_create(['http' => [
@@ -141,8 +160,18 @@ if ($TG_BOT_TOKEN !== '' && $TG_CHAT_ID !== '') {
         ]]);
         $tgResp = @file_get_contents($tgUrl, false, $ctx);
         $tgOk = $tgResp !== false && strpos($tgResp, '"ok":true') !== false;
+        if (!$tgOk) {
+            $tgErr = substr(preg_replace('/[\x00-\x1F\x7F]/', ' ', (string)$tgResp), 0, 200);
+        }
     }
 }
+
+// Статус доставки отдельной строкой в журнал: видно, какой канал сработал.
+// Токен бота в журнал не попадает — только ответ Telegram без секретов.
+$tgStatus = ($TG_BOT_TOKEN !== '' && $TG_CHAT_ID !== '') ? ($tgOk ? 'ok' : 'fail') : 'skip';
+$statusLine = date('c') . "\tSTATUS\t" . $phoneDigits . "\tmail=" . ($mailOk ? 'ok' : 'fail') .
+    "\ttg=" . $tgStatus . ($tgErr !== '' ? "\ttgErr=" . $tgErr : '') . "\n";
+@file_put_contents($leadsDir . '/leads.log', $statusLine, FILE_APPEND | LOCK_EX);
 
 if ($mailOk || $tgOk) {
     echo json_encode(['success' => true, 'message' => 'Заявка отправлена']);
