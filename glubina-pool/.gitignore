@@ -30,6 +30,7 @@
 
 # секретный конфиг Telegram-уведомлений
 /server/tg-config.php
+/server/leads/
 
 # debug
 npm-debug.log*
