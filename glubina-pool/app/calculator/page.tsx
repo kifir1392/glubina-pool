@@ -226,7 +226,7 @@ export default function CalculatorPage() {
                   <label htmlFor="calc-website">Сайт</label>
                   <input type="text" id="calc-website" name="website" tabIndex={-1} autoComplete="off" />
                 </div>
-                <input type="hidden" name="ts" defaultValue="" ref={tsRef} />
+                <input type="hidden" name="ts" ref={tsRef} />
                 <h2 className="calc-form-title">Получить точную смету</h2>
                 <p className="calc-form-note">
                   Пришлём расчёт по вашей конфигурации и ответим на вопросы. Без спама.

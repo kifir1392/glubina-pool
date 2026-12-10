@@ -671,9 +671,6 @@ export default function Home() {
         setMessage("");
         setPhone("+7");
         setConsent(false);
-        // form.reset() возвращает ts к пустому defaultValue — ставим метку заново
-        // («3 секунды назад»), иначе вторая заявка уйдёт без неё или попадёт
-        // под правило «быстрее 2 секунд» и будет потеряна
         resetTs(tsRef.current);
         if (successTimer.current !== null) window.clearTimeout(successTimer.current);
         successTimer.current = window.setTimeout(() => setSubmitState("idle"), 10000);
@@ -1162,7 +1159,7 @@ export default function Home() {
                   <label htmlFor="website">Сайт</label>
                   <input type="text" id="website" name="website" tabIndex={-1} autoComplete="off" />
                 </div>
-                <input type="hidden" name="ts" defaultValue="" ref={tsRef} />
+                <input type="hidden" name="ts" ref={tsRef} />
                 <div className="form-group">
                   <label className="form-label" htmlFor="name">Ваше имя</label>
                   <input

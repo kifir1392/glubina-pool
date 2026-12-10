@@ -45,6 +45,7 @@ export function formatPhone(raw: string): string {
 
 // Метка времени для антиспама: вынесена из компонентов, чтобы не вызывать
 // Date.now() в render-области (правило react-hooks/purity)
+// У скрытого поля нет defaultValue в JSX: React иначе перезапишет метку при ререндере.
 export function setTs(input: HTMLInputElement | null) {
   if (input) input.value = String(Date.now());
 }
