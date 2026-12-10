@@ -1,4 +1,32 @@
-// Общие помощники форм: маска телефона, цели Метрики, UTM-метки.
+// Общие помощники форм заявки.
+
+export type LeadFieldErrors = { phone?: string; consent?: string; name?: string };
+export type LeadSubmitState = "idle" | "sending" | "success" | "error";
+type LeadResponse = { success?: boolean; message?: string };
+
+export function validateLead(phone: string, consent: boolean, name?: string): LeadFieldErrors {
+  const errors: LeadFieldErrors = {};
+  if (name?.trim() === "") errors.name = "Укажите имя.";
+  if (phone.replace(/\D/g, "").length !== 11) errors.phone = "Введите номер полностью: +7 и 10 цифр.";
+  if (!consent) errors.consent = "Отметьте согласие на обработку персональных данных.";
+  return errors;
+}
+
+export function formatCalculatorLead({ length, width, area, heat, disinfection, autoBw, totalRounded }: {
+  length: number;
+  width: number;
+  area: number;
+  heat: boolean;
+  disinfection: boolean;
+  autoBw: boolean;
+  totalRounded: number;
+}) {
+  return `Расчёт с калькулятора: ${length}×${width} м (${area} м²), ` +
+    `подогрев: ${heat ? "да" : "нет"}, ` +
+    `автоматическое обеззараживание: ${disinfection ? "да" : "нет"}, ` +
+    `автоматическая промывка фильтра: ${autoBw ? "да" : "нет"}. ` +
+    `Ориентир под ключ: ≈ ${totalRounded.toLocaleString("ru-RU")} ₽ (скидка −20% на монтаж учтена).`;
+}
 
 // Маска телефона: всегда +7, клиент вводит только 10 цифр (8 заменяется на 7)
 export function formatPhone(raw: string): string {
@@ -32,11 +60,33 @@ function isLocalRun() {
   return process.env.NODE_ENV === "development" || window.location.hostname === "127.0.0.1";
 }
 
-export async function submitLead(formData: FormData): Promise<{ success?: boolean; message?: string }> {
+async function submitLead(formData: FormData): Promise<LeadResponse> {
   if (isLocalRun()) return { success: true };
 
   const response = await fetch("/send-form.php", { method: "POST", body: formData });
   return response.json();
+}
+
+export async function runLeadSubmission({
+  state, prepare, onSuccess, onError, transport = submitLead,
+}: {
+  state: LeadSubmitState;
+  prepare: () => FormData | undefined;
+  onSuccess: () => void;
+  onError: (message: string) => void;
+  transport?: (data: FormData) => Promise<LeadResponse>;
+}) {
+  if (state === "sending") return;
+  const data = prepare();
+  if (!data) return;
+
+  try {
+    const result = await transport(data);
+    if (result.success) onSuccess();
+    else onError(result.message || "Не удалось отправить заявку.");
+  } catch {
+    onError("Ошибка соединения. Попробуйте позже или позвоните нам.");
+  }
 }
 
 export function trackGoal(goal: string) {
@@ -46,14 +96,17 @@ export function trackGoal(goal: string) {
   if (typeof w.ym === "function") w.ym(114646906, "reachGoal", goal);
 }
 
-// UTM-метки и источник перехода — в скрытые поля формы, чтобы знать, откуда лид
-export function collectUtm(): Record<string, string> {
-  const params = new URLSearchParams(window.location.search);
-  const collected: Record<string, string> = {};
+// Метки и источник перехода берутся при отправке заявки.
+export function buildLeadData(fields: FormData, search: string, referrer: string, message?: string): FormData {
+  const data = new FormData();
+  for (const [key, value] of fields) data.append(key, value);
+  if (message !== undefined) data.set("message", message);
+
+  const params = new URLSearchParams(search);
   for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]) {
     const value = params.get(key);
-    if (value) collected[key] = value.slice(0, 200);
+    if (value) data.set(key, value.slice(0, 200));
   }
-  if (document.referrer) collected.referrer = document.referrer.slice(0, 500);
-  return collected;
+  if (referrer) data.set("referrer", referrer.slice(0, 500));
+  return data;
 }

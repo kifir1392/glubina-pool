@@ -14,7 +14,9 @@ import SiteFooter from "./components/SiteFooter";
 import PortfolioCarousel from "./components/PortfolioCarousel";
 import ReviewsCarousel from "./components/ReviewsCarousel";
 import { PORTFOLIO_ITEMS, REVIEW_ITEMS } from "./content.generated";
-import { collectUtm, formatPhone, resetTs, setTs, submitLead, trackGoal } from "./lib/form";
+import {
+  buildLeadData, formatPhone, resetTs, runLeadSubmission, setTs, trackGoal, validateLead,
+} from "./lib/form";
 
 /* ============================== ДАННЫЕ ============================== */
 
@@ -651,27 +653,18 @@ export default function Home() {
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (submitState === "sending") return;
-    const errors: { phone?: string; consent?: string } = {};
-    if (phone.replace(/\D/g, "").length !== 11) {
-      errors.phone = "Введите номер полностью: +7 и 10 цифр.";
-    }
-    if (!consent) {
-      errors.consent = "Отметьте согласие на обработку персональных данных.";
-    }
-    setFieldErrors(errors);
-    if (errors.phone || errors.consent) return;
     const form = e.currentTarget;
-    setSubmitState("sending");
-    setSubmitError("");
-    const formData = new FormData(form);
-    // UTM-метки и источник перехода читаем при отправке — чтобы знать, откуда лид
-    for (const [key, value] of Object.entries(collectUtm())) {
-      formData.set(key, value);
-    }
-    try {
-      const result = await submitLead(formData);
-      if (result.success) {
+    await runLeadSubmission({
+      state: submitState,
+      prepare: () => {
+        const errors = validateLead(phone, consent);
+        setFieldErrors(errors);
+        if (errors.phone || errors.consent) return;
+        setSubmitState("sending");
+        setSubmitError("");
+        return buildLeadData(new FormData(form), window.location.search, document.referrer);
+      },
+      onSuccess: () => {
         setSubmitState("success");
         trackGoal("lead");
         form.reset();
@@ -684,14 +677,12 @@ export default function Home() {
         resetTs(tsRef.current);
         if (successTimer.current !== null) window.clearTimeout(successTimer.current);
         successTimer.current = window.setTimeout(() => setSubmitState("idle"), 10000);
-      } else {
+      },
+      onError: (message) => {
         setSubmitState("error");
-        setSubmitError(result.message || "Не удалось отправить заявку.");
-      }
-    } catch {
-      setSubmitState("error");
-      setSubmitError("Ошибка соединения. Попробуйте позже или позвоните нам.");
-    }
+        setSubmitError(message);
+      },
+    });
   };
 
   return (
