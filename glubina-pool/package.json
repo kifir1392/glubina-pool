@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "predev": "node scripts/build-content.mjs",
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "prebuild": "node scripts/build-content.mjs",
     "build": "next build",
     "start": "next start",
+    "preview": "node scripts/preview.mjs",
     "lint": "eslint"
   },
   "dependencies": {

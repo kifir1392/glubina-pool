@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
-import { collectUtm, formatPhone, resetTs, setTs, trackGoal } from "../lib/form";
+import { collectUtm, formatPhone, resetTs, setTs, submitLead, trackGoal } from "../lib/form";
 
 /* Цены — из рабочих прайсов компании (декабрь 2026):
    чаша и стройка — прайс «Стоимость строительных работ»;
@@ -160,8 +160,7 @@ export default function CalculatorPage() {
       formData.set(key, value);
     }
     try {
-      const response = await fetch("/send-form.php", { method: "POST", body: formData });
-      const result = (await response.json()) as { success?: boolean; message?: string };
+      const result = await submitLead(formData);
       if (result.success) {
         setSubmitState("success");
         trackGoal("calc_lead");

@@ -14,11 +14,17 @@ pnpm dev
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). On Windows PowerShell, use `npm.cmd run dev` if script execution is disabled.
+
+The development server binds to loopback. Both forms simulate a successful submission after client-side validation, and Yandex Metrica is disabled.
+
+`npm run build` generates the production export in `out/`. Run `npm run preview` to serve that export at `http://127.0.0.1:4173`. Preview uses simulated forms and blocks external resource requests and native form submissions with Content Security Policy. The deployed site uses live Metrica and the real form endpoint.
+
+Production deployment requires running `node scripts/publish.mjs --publish-production` in an interactive terminal and confirming the upload. Double-clicking the batch file stops at the guard, before credentials are read.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Golos Text uses local WOFF2 subsets from Google Fonts (v7) with SIL OFL 1.1 in `public/fonts/golos-text/OFL.txt`. Builds work without Google Fonts access.
 
 ## Learn More
 

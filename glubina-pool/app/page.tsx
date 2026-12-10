@@ -14,7 +14,7 @@ import SiteFooter from "./components/SiteFooter";
 import PortfolioCarousel from "./components/PortfolioCarousel";
 import ReviewsCarousel from "./components/ReviewsCarousel";
 import { PORTFOLIO_ITEMS, REVIEW_ITEMS } from "./content.generated";
-import { collectUtm, formatPhone, resetTs, setTs, trackGoal } from "./lib/form";
+import { collectUtm, formatPhone, resetTs, setTs, submitLead, trackGoal } from "./lib/form";
 
 /* ============================== ДАННЫЕ ============================== */
 
@@ -670,8 +670,7 @@ export default function Home() {
       formData.set(key, value);
     }
     try {
-      const response = await fetch("/send-form.php", { method: "POST", body: formData });
-      const result = (await response.json()) as { success?: boolean; message?: string };
+      const result = await submitLead(formData);
       if (result.success) {
         setSubmitState("success");
         trackGoal("lead");

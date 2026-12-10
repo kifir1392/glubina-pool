@@ -1,4 +1,4 @@
-// Публикация сайта на glubina-pool.ru в один клик (запускается через «Обновить сайт.bat»).
+// Публикация сайта: node scripts/publish.mjs --publish-production
 // 1) собирает сайт (npm run build, включая сборку контента из content/);
 // 2) спрашивает подтверждение;
 // 3) загружает out/ и server/*.php на хостинг по FTPS.
@@ -16,6 +16,10 @@ const FTP_ROOT = "/www/glubina-pool.ru/";
 function fail(msg) {
   console.error("\nОШИБКА: " + msg);
   process.exit(1);
+}
+
+if (process.argv.length !== 3 || process.argv[2] !== "--publish-production" || !process.stdin.isTTY) {
+  fail("Для публикации запустите node scripts/publish.mjs --publish-production в интерактивном терминале.");
 }
 
 if (!fs.existsSync(CONFIG)) {

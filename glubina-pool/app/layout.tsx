@@ -1,14 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Golos_Text } from "next/font/google";
+import "./fonts.css";
 import "./globals.css";
-
-// Golos Text: Regular (400) — текст, DemiBold (600) — заголовки. Самохостинг.
-const golos = Golos_Text({
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "600"],
-  display: "swap",
-  variable: "--font-golos",
-});
 
 export const metadata: Metadata = {
   // КРИТИЧНО: базовый URL для абсолютных ссылок в og:image
@@ -150,11 +142,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ru" className={golos.variable}>
+    <html lang="ru">
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="preload" href="/fonts/golos-text/cyrillic.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/golos-text/latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
 
         {/* JSON-LD разметка */}
         <script
@@ -162,33 +156,40 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
 
-        {/* Яндекс.Метрика — счётчик 114646906 */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-              m[i].l=1*new Date();
-              for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-              k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
-              (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
-              ym(114646906, "init", {
-                clickmap:true,
-                trackLinks:true,
-                accurateTrackBounce:true,
-                webvisor:true
-              });
-            `,
-          }}
-        />
-        <noscript>
-          <div>
-            <img
-              src="https://mc.yandex.ru/watch/114646906"
-              style={{ position: "absolute", left: "-9999px" }}
-              alt=""
+        {process.env.NODE_ENV === "production" && (
+          <>
+            {/* Яндекс.Метрика — счётчик 114646906 */}
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `
+                  (function () {
+                  if (location.hostname === "127.0.0.1") return;
+                  (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+                  m[i].l=1*new Date();
+                  for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+                  k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+                  (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+                  ym(114646906, "init", {
+                    clickmap:true,
+                    trackLinks:true,
+                    accurateTrackBounce:true,
+                    webvisor:true
+                  });
+                  })();
+                `,
+              }}
             />
-          </div>
-        </noscript>
+            <noscript>
+              <div>
+                <img
+                  src="https://mc.yandex.ru/watch/114646906"
+                  style={{ position: "absolute", left: "-9999px" }}
+                  alt=""
+                />
+              </div>
+            </noscript>
+          </>
+        )}
       </head>
       <body>{children}</body>
     </html>

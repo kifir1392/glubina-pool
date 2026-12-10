@@ -28,7 +28,20 @@ export function resetTs(input: HTMLInputElement | null) {
   if (input) input.value = String(Date.now() - 3000);
 }
 
+function isLocalRun() {
+  return process.env.NODE_ENV === "development" || window.location.hostname === "127.0.0.1";
+}
+
+export async function submitLead(formData: FormData): Promise<{ success?: boolean; message?: string }> {
+  if (isLocalRun()) return { success: true };
+
+  const response = await fetch("/send-form.php", { method: "POST", body: formData });
+  return response.json();
+}
+
 export function trackGoal(goal: string) {
+  if (isLocalRun()) return;
+
   const w = window as unknown as { ym?: (...args: unknown[]) => void };
   if (typeof w.ym === "function") w.ym(114646906, "reachGoal", goal);
 }
