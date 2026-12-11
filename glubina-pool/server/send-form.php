@@ -64,7 +64,8 @@ if ($ts <= 0 || $elapsedMs > 86400000 || $elapsedMs < -60000 || ($elapsedMs >= 0
 }
 
 // Проверяем обязательные поля
-if ($name === '' || $phone === '') {
+// Match the browser's blank-name check after the byte-oriented PHP trim().
+if ($name === '' || preg_match('/\A[\p{Z}\x{0009}-\x{000D}\x{FEFF}]*\z/u', $name) === 1 || $phone === '') {
     http_response_code(400);
     echo json_encode(['success' => false, 'message' => 'Заполните имя и телефон']);
     exit;

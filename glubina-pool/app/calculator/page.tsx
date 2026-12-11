@@ -6,7 +6,7 @@ import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import { calculatePoolCost } from "../lib/calculator";
 import {
-  buildLeadData, formatCalculatorLead, formatPhone, resetTs, runLeadSubmission, setTs, trackGoal, validateLead,
+  buildLeadData, formatCalculatorLead, formatPhone, resetTs, runLeadSubmission, setTs, trackGoal, validateLead, type LeadFieldErrors,
 } from "../lib/form";
 
 function money(n: number): string {
@@ -23,7 +23,7 @@ export default function CalculatorPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("+7");
   const [consent, setConsent] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{ phone?: string; consent?: string; name?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<LeadFieldErrors>({});
   const [submitState, setSubmitState] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [submitError, setSubmitError] = useState("");
   const tsRef = useRef<HTMLInputElement | null>(null);
@@ -52,7 +52,10 @@ export default function CalculatorPage() {
     await runLeadSubmission({
       state: submitState,
       prepare: () => {
-        const errors = validateLead(phone, consent, name);
+        const fields = new FormData(form);
+        const message = formatCalculatorLead({ length, width, area, heat, disinfection, autoBw, totalRounded });
+        const data = buildLeadData(fields, window.location.search, document.referrer, message);
+        const errors = validateLead(data);
         setFieldErrors(errors);
         if (Object.keys(errors).length > 0) return;
         if (successTimer.current !== null) {
@@ -61,9 +64,7 @@ export default function CalculatorPage() {
         }
         setSubmitState("sending");
         setSubmitError("");
-        const fields = new FormData(form);
-        const message = formatCalculatorLead({ length, width, area, heat, disinfection, autoBw, totalRounded });
-        return buildLeadData(fields, window.location.search, document.referrer, message);
+        return data;
       },
       onSuccess: () => {
         setSubmitState("success");
@@ -247,9 +248,11 @@ export default function CalculatorPage() {
                       setName(e.target.value);
                       if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }));
                     }}
+                    aria-invalid={fieldErrors.name ? true : undefined}
+                    aria-describedby={fieldErrors.name ? "calc-name-error" : undefined}
                     required
                   />
-                  {fieldErrors.name && <span className="field-error" role="alert">{fieldErrors.name}</span>}
+                  {fieldErrors.name && <span id="calc-name-error" className="field-error" role="alert">{fieldErrors.name}</span>}
                 </div>
                 <div className="form-group">
                   <label className="form-label" htmlFor="calc-phone">Телефон</label>
@@ -285,6 +288,7 @@ export default function CalculatorPage() {
                   </span>
                 </label>
                 {fieldErrors.consent && <span className="field-error" role="alert">{fieldErrors.consent}</span>}
+                {fieldErrors.message && <span className="field-error" role="alert">{fieldErrors.message}</span>}
                 <button type="submit" className="form-submit" disabled={submitState === "sending"}>
                   {submitState === "sending" ? "Отправка…" : "Получить точную смету"}
                 </button>

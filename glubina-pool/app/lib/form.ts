@@ -1,14 +1,29 @@
 // Общие помощники форм заявки.
 
-export type LeadFieldErrors = { phone?: string; consent?: string; name?: string };
+export type LeadFieldErrors = { phone?: string; consent?: string; name?: string; message?: string };
 export type LeadSubmitState = "idle" | "sending" | "success" | "error";
 type LeadResponse = { success?: boolean; message?: string };
 
-export function validateLead(phone: string, consent: boolean, name?: string): LeadFieldErrors {
+function trimLeadText(value: FormDataEntryValue | null): string {
+  // PHP trim() removes only these characters from the ends.
+  return String(value ?? "").replace(/^[ \t\n\r\v\0]+|[ \t\n\r\v\0]+$/g, "");
+}
+
+function leadByteLength(value: string): number {
+  // Multipart submission encodes embedded line breaks as CRLF.
+  return new TextEncoder().encode(value.replace(/\r\n|\r|\n/g, "\r\n")).length;
+}
+
+export function validateLead(data: FormData): LeadFieldErrors {
   const errors: LeadFieldErrors = {};
-  if (name?.trim() === "") errors.name = "Укажите имя.";
-  if (phone.replace(/\D/g, "").length !== 11) errors.phone = "Введите номер полностью: +7 и 10 цифр.";
-  if (!consent) errors.consent = "Отметьте согласие на обработку персональных данных.";
+  const name = trimLeadText(data.get("name"));
+  const message = trimLeadText(data.get("message"));
+  const phone = String(data.get("phone") ?? "").replace(/\D/g, "");
+  if (name.trim() === "") errors.name = "Укажите имя.";
+  else if (leadByteLength(name) > 300) errors.name = "Имя слишком длинное. Максимум — 300 байт.";
+  if (!/^7\d{10}$/.test(phone)) errors.phone = "Введите номер полностью: +7 и 10 цифр.";
+  if (data.get("consent") !== "1") errors.consent = "Отметьте согласие на обработку персональных данных.";
+  if (leadByteLength(message) > 6000) errors.message = "Сообщение слишком длинное. Максимум — 6 000 байт.";
   return errors;
 }
 

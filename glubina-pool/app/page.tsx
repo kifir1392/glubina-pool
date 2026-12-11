@@ -15,7 +15,7 @@ import PortfolioCarousel from "./components/PortfolioCarousel";
 import ReviewsCarousel from "./components/ReviewsCarousel";
 import { PORTFOLIO_ITEMS, REVIEW_ITEMS } from "./content.generated";
 import {
-  buildLeadData, formatPhone, resetTs, runLeadSubmission, setTs, trackGoal, validateLead,
+  buildLeadData, formatPhone, resetTs, runLeadSubmission, setTs, trackGoal, validateLead, type LeadFieldErrors,
 } from "./lib/form";
 
 /* ============================== ДАННЫЕ ============================== */
@@ -555,7 +555,7 @@ export default function Home() {
   const [submitState, setSubmitState] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [submitError, setSubmitError] = useState("");
   const [consent, setConsent] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{ phone?: string; consent?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<LeadFieldErrors>({});
   const successTimer = useRef<number | null>(null);
   const formStarted = useRef(false);
 
@@ -657,16 +657,17 @@ export default function Home() {
     await runLeadSubmission({
       state: submitState,
       prepare: () => {
-        const errors = validateLead(phone, consent);
+        const data = buildLeadData(new FormData(form), window.location.search, document.referrer);
+        const errors = validateLead(data);
         setFieldErrors(errors);
-        if (errors.phone || errors.consent) return;
+        if (Object.keys(errors).length > 0) return;
         if (successTimer.current !== null) {
           window.clearTimeout(successTimer.current);
           successTimer.current = null;
         }
         setSubmitState("sending");
         setSubmitError("");
-        return buildLeadData(new FormData(form), window.location.search, document.referrer);
+        return data;
       },
       onSuccess: () => {
         setSubmitState("success");
@@ -1166,13 +1167,19 @@ export default function Home() {
                 <div className="form-group">
                   <label className="form-label" htmlFor="name">Ваше имя</label>
                   <input
-                    className="form-input"
+                    className={`form-input${fieldErrors.name ? " invalid" : ""}`}
                     type="text"
                     id="name"
                     name="name"
                     placeholder="Как к вам обращаться"
+                    onChange={() => {
+                      if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }));
+                    }}
+                    aria-invalid={fieldErrors.name ? true : undefined}
+                    aria-describedby={fieldErrors.name ? "name-error" : undefined}
                     required
                   />
+                  {fieldErrors.name && <span id="name-error" className="field-error" role="alert">{fieldErrors.name}</span>}
                 </div>
                 <div className="form-group">
                   <label className="form-label" htmlFor="phone">Телефон</label>
@@ -1202,8 +1209,14 @@ export default function Home() {
                     name="message"
                     placeholder="Опишите ваш проект: размеры участка, пожелания, бюджет"
                     value={message}
-                    onChange={(e) => setMessage(e.target.value)}
+                    onChange={(e) => {
+                      setMessage(e.target.value);
+                      if (fieldErrors.message) setFieldErrors((prev) => ({ ...prev, message: undefined }));
+                    }}
+                    aria-invalid={fieldErrors.message ? true : undefined}
+                    aria-describedby={fieldErrors.message ? "message-error" : undefined}
                   ></textarea>
+                  {fieldErrors.message && <span id="message-error" className="field-error" role="alert">{fieldErrors.message}</span>}
                 </div>
                 <label className="form-consent">
                   <input
