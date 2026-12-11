@@ -55,6 +55,10 @@ export default function CalculatorPage() {
         const errors = validateLead(phone, consent, name);
         setFieldErrors(errors);
         if (Object.keys(errors).length > 0) return;
+        if (successTimer.current !== null) {
+          window.clearTimeout(successTimer.current);
+          successTimer.current = null;
+        }
         setSubmitState("sending");
         setSubmitError("");
         const fields = new FormData(form);
@@ -70,7 +74,6 @@ export default function CalculatorPage() {
         // «3 секунды назад»: повторная заявка с новым расчётом не должна
         // попадать под антиспам-правило «быстрее 2 секунд»
         resetTs(tsRef.current);
-        if (successTimer.current !== null) window.clearTimeout(successTimer.current);
         successTimer.current = window.setTimeout(() => setSubmitState("idle"), 10000);
       },
       onError: (message) => {

@@ -660,6 +660,10 @@ export default function Home() {
         const errors = validateLead(phone, consent);
         setFieldErrors(errors);
         if (errors.phone || errors.consent) return;
+        if (successTimer.current !== null) {
+          window.clearTimeout(successTimer.current);
+          successTimer.current = null;
+        }
         setSubmitState("sending");
         setSubmitError("");
         return buildLeadData(new FormData(form), window.location.search, document.referrer);
@@ -672,7 +676,6 @@ export default function Home() {
         setPhone("+7");
         setConsent(false);
         resetTs(tsRef.current);
-        if (successTimer.current !== null) window.clearTimeout(successTimer.current);
         successTimer.current = window.setTimeout(() => setSubmitState("idle"), 10000);
       },
       onError: (message) => {
