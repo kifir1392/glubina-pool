@@ -14,7 +14,9 @@
 
 Публичная справка REG.RU служит отправной точкой для аудита. Возможности конкретного подключённого тарифа проверяются отдельно. [SSH](https://help.reg.ru/support/hosting/dostupy-i-podklyucheniye-panel-upravleniya-ftp-ssh/rabota-po-ssh-na-virtualnom-hostinge) · [Cron](https://help.reg.ru/support/hosting/php-asp-net-i-skripty/planirovshchik-cron) · [Резервные копии](https://help.reg.ru/support/hosting/rezervnoye-kopirovaniye-hostinga/bekapy)
 
-## Выполнено локально
+## Этап №2 закрыт локально
+
+Приёмка 2.4 подтвердила критерии P0, P1 и P2 на `32cdb05`. Открытые вопросы в таблице относятся к следующим согласованным работам. [Результаты приёмки](PROJECT_STATUS.md#результаты-приёмки-этапа-2).
 
 - P0 · пустая антиспам-метка. Обе отправки на главной и в калькуляторе проверены по FormData в Chromium, интервалы антиспама проверены в PHP. [Статус проекта](PROJECT_STATUS.md#дефекты-форм-и-приоритеты).
 - P1 · таймер предыдущего успеха. Обе формы сохраняют блокировку во время повторного запроса, включая сценарии с успешным ответом и ошибкой в Chromium. [Статус проекта](PROJECT_STATUS.md#дефекты-форм-и-приоритеты).
