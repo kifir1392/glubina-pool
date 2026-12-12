@@ -2,11 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
+import { serviceAreaText } from "../../lib/service-area";
+import ServiceStructuredData from "../ServiceStructuredData";
+
+const serviceName = "Инженерные системы бассейна";
+const serviceDescription =
+  "Гидравлические расчёты, подбор оборудования, монтаж и пуско-наладка. Точные схемы обвязки, не «на глаз». Работаем с Emaux, Hayward, Kripsol, AquaViva.";
+const url = "https://glubina-pool.ru/services/inzhenernye-sistemy/";
 
 export const metadata: Metadata = {
   title: "Инженерные системы бассейна в Краснодаре — Глубина",
   description:
-    "Гидравлические расчёты, подбор оборудования, монтаж и пуско-наладка инженерных систем бассейна. Фильтрация, подогрев, обеззараживание. Краснодар и юг России.",
+    "Гидравлические расчёты, подбор оборудования, монтаж и пуско-наладка инженерных систем бассейна. Фильтрация, подогрев, обеззараживание. Монтаж в Краснодаре и по всему краю.",
   keywords: [
     "инженерные системы бассейна Краснодар",
     "оборудование для бассейна",
@@ -16,13 +23,13 @@ export const metadata: Metadata = {
     "монтаж оборудования бассейна",
   ],
   alternates: {
-    canonical: "https://glubina-pool.ru/services/inzhenernye-sistemy/",
+    canonical: url,
   },
   openGraph: {
     title: "Инженерные системы бассейна в Краснодаре",
     description:
       "Гидравлические расчёты, подбор оборудования, монтаж и пуско-наладка. Точные схемы обвязки.",
-    url: "https://glubina-pool.ru/services/inzhenernye-sistemy/",
+    url,
     type: "website",
     siteName: "Глубина",
     locale: "ru_RU",
@@ -93,10 +100,8 @@ export default function InzhenernyeSistemyPage() {
       <main className="service-hero">
         <div className="service-hero-inner">
           <span className="section-label">Услуга</span>
-          <h1 className="service-hero-title">Инженерные системы бассейна</h1>
-          <p className="service-hero-subtitle">
-            Гидравлические расчёты, подбор оборудования, монтаж и пуско-наладка. Точные схемы обвязки, не «на глаз». Работаем с Emaux, Hayward, Kripsol, AquaViva.
-          </p>
+          <h1 className="service-hero-title">{serviceName}</h1>
+          <p className="service-hero-subtitle">{serviceDescription}</p>
           <div className="service-hero-buttons">
             <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
             <a href="#stages" className="btn-secondary">Этапы работ</a>
@@ -185,6 +190,7 @@ export default function InzhenernyeSistemyPage() {
           <p>
             Оставьте заявку — ответим в течение рабочего дня. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.
           </p>
+          <p>{serviceAreaText}.</p>
           <div className="service-cta-buttons">
             <Link href="/#contacts" className="btn-primary">Оставить заявку</Link>
             <a href="tel:+79189332053" className="btn-secondary">+7 (918) 933-20-53</a>
@@ -193,6 +199,7 @@ export default function InzhenernyeSistemyPage() {
       </section>
 
       {/* ===== FOOTER ===== */}
+      <ServiceStructuredData name={serviceName} description={serviceDescription} url={url} />
       <SiteFooter />
     </>
   );

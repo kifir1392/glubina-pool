@@ -2,11 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
+import { serviceAreaText } from "../../lib/service-area";
+import ServiceStructuredData from "../ServiceStructuredData";
+
+const serviceName = "Строительство бассейнов под ключ";
+const serviceDescription =
+  "Полный цикл: от выезда на участок до пуско-наладки. Один подрядчик — одна ответственность. Гарантия до 5 лет.";
+const url = "https://glubina-pool.ru/services/stroitelstvo/";
 
 export const metadata: Metadata = {
   title: "Строительство бассейнов под ключ в Краснодаре — Глубина",
   description:
-    "Полный цикл строительства бассейна: проектирование, земляные работы, устройство чаши, монтаж оборудования, пуско-наладка. Гарантия до 5 лет. Краснодар и юг России.",
+    "Полный цикл строительства бассейна: проектирование, земляные работы, устройство чаши, монтаж оборудования, пуско-наладка. Гарантия до 5 лет. Краснодар и Краснодарский край.",
   keywords: [
     "строительство бассейнов Краснодар",
     "бассейн под ключ",
@@ -15,13 +22,13 @@ export const metadata: Metadata = {
     "бассейн на участке",
   ],
   alternates: {
-    canonical: "https://glubina-pool.ru/services/stroitelstvo/",
+    canonical: url,
   },
   openGraph: {
     title: "Строительство бассейнов под ключ в Краснодаре",
     description:
       "Полный цикл: от проекта до пуско-наладки. Гарантия до 5 лет. Точные расчёты, своя бригада.",
-    url: "https://glubina-pool.ru/services/stroitelstvo/",
+    url,
     type: "website",
     siteName: "Глубина",
     locale: "ru_RU",
@@ -97,10 +104,8 @@ export default function StroitelstvoPage() {
       <main className="service-hero">
         <div className="service-hero-inner">
           <span className="section-label">Услуга</span>
-          <h1 className="service-hero-title">Строительство бассейнов под ключ</h1>
-          <p className="service-hero-subtitle">
-            Полный цикл: от выезда на участок до пуско-наладки. Один подрядчик — одна ответственность. Гарантия до 5 лет.
-          </p>
+          <h1 className="service-hero-title">{serviceName}</h1>
+          <p className="service-hero-subtitle">{serviceDescription}</p>
           <div className="service-hero-buttons">
             <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
             <a href="#stages" className="btn-secondary">Этапы работ</a>
@@ -190,6 +195,7 @@ export default function StroitelstvoPage() {
           <p>
             Оставьте заявку — ответим в течение рабочего дня. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.
           </p>
+          <p>{serviceAreaText}.</p>
           <div className="service-cta-buttons">
             <Link href="/#contacts" className="btn-primary">Оставить заявку</Link>
             <a href="tel:+79189332053" className="btn-secondary">+7 (918) 933-20-53</a>
@@ -198,6 +204,7 @@ export default function StroitelstvoPage() {
       </section>
 
       {/* ===== FOOTER ===== */}
+      <ServiceStructuredData name={serviceName} description={serviceDescription} url={url} />
       <SiteFooter />
     </>
   );

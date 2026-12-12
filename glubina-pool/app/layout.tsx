@@ -1,20 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./fonts.css";
 import "./globals.css";
+import { businessId, serviceArea, serviceAreaText } from "./lib/service-area";
 
 export const metadata: Metadata = {
   // КРИТИЧНО: базовый URL для абсолютных ссылок в og:image
   metadataBase: new URL("https://glubina-pool.ru"),
-  keywords: [
-    "строительство бассейнов Краснодар",
-    "бассейны под ключ",
-    "проектирование бассейнов",
-    "инженерные системы бассейнов",
-    "монтаж бассейнов",
-    "бассейны на юге России",
-    "Glubina Pool",
-    "Глубина бассейны",
-  ],
   authors: [{ name: "Глубина", url: "https://glubina-pool.ru" }],
   creator: "Глубина",
   publisher: "Глубина",
@@ -38,11 +29,10 @@ export const viewport: Viewport = {
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": ["LocalBusiness", "HomeAndConstructionBusiness"],
-  "@id": "https://glubina-pool.ru/#organization",
+  "@id": businessId,
   name: "Глубина",
   alternateName: "Glubina Pool",
-  description:
-    "Проектирование и строительство бассейнов под ключ в Краснодаре и на юге России. Инженерный подход, точные расчёты, гарантия до 5 лет. Поставка оборудования, монтаж, шеф-монтаж, сервис.",
+  description: `Проектирование, строительство, инженерные системы и обслуживание бассейнов. ${serviceAreaText}.`,
   sameAs: [
     "https://wa.me/79189332053",
     "https://t.me/kifir1392",
@@ -53,16 +43,6 @@ const jsonLd = {
   email: "info@glubina-pool.ru",
   image: "https://glubina-pool.ru/og-image.jpg",
   logo: "https://glubina-pool.ru/favicon.ico",
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Краснодар",
-    addressCountry: "RU",
-  },
-  geo: {
-    "@type": "GeoCoordinates",
-    latitude: 45.0355,
-    longitude: 38.9753,
-  },
   openingHoursSpecification: {
     "@type": "OpeningHoursSpecification",
     dayOfWeek: [
@@ -78,22 +58,7 @@ const jsonLd = {
   },
   priceRange: "₽₽₽",
   foundingDate: "2014",
-  areaServed: [
-    {
-      "@type": "GeoCircle",
-      geoMidpoint: {
-        "@type": "GeoCoordinates",
-        latitude: 45.0355,
-        longitude: 38.9753,
-      },
-      geoRadius: "500 км",
-    },
-    "Краснодарский край",
-    "Адыгея",
-    "Ростовская область",
-    "Ставропольский край",
-    "Крым",
-  ],
+  areaServed: serviceArea,
 };
 
 export default function RootLayout({

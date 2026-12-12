@@ -2,11 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
+import { serviceAreaText } from "../../lib/service-area";
+import ServiceStructuredData from "../ServiceStructuredData";
+
+const serviceName = "Проектирование и дизайн бассейна";
+const serviceDescription =
+  "От идеи до рабочей документации. 3D-визуализация, планировка чаши, подбор материалов. Вы видите будущий бассейн до начала работ.";
+const url = "https://glubina-pool.ru/services/proektirovanie/";
 
 export const metadata: Metadata = {
   title: "Проектирование и дизайн бассейна в Краснодаре — Глубина",
   description:
-    "Проектирование бассейна с 3D-визуализацией, планировкой чаши и подбором материалов. Инженерный подход, точные расчёты. Краснодар и юг России.",
+    "Проектирование бассейна с 3D-визуализацией, планировкой чаши и подбором материалов. Инженерный подход, точные расчёты. Проектируем в Краснодаре и по всему краю.",
   keywords: [
     "проектирование бассейнов Краснодар",
     "дизайн бассейна",
@@ -15,13 +22,13 @@ export const metadata: Metadata = {
     "планировка чаши бассейна",
   ],
   alternates: {
-    canonical: "https://glubina-pool.ru/services/proektirovanie/",
+    canonical: url,
   },
   openGraph: {
     title: "Проектирование и дизайн бассейна в Краснодаре",
     description:
       "3D-визуализация, планировка чаши, подбор материалов. Вы видите будущий бассейн до начала работ.",
-    url: "https://glubina-pool.ru/services/proektirovanie/",
+    url,
     type: "website",
     siteName: "Глубина",
     locale: "ru_RU",
@@ -91,10 +98,8 @@ export default function ProektirovaniePage() {
       <main className="service-hero">
         <div className="service-hero-inner">
           <span className="section-label">Услуга</span>
-          <h1 className="service-hero-title">Проектирование и дизайн бассейна</h1>
-          <p className="service-hero-subtitle">
-            От идеи до рабочей документации. 3D-визуализация, планировка чаши, подбор материалов. Вы видите будущий бассейн до начала работ.
-          </p>
+          <h1 className="service-hero-title">{serviceName}</h1>
+          <p className="service-hero-subtitle">{serviceDescription}</p>
           <div className="service-hero-buttons">
             <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
             <a href="#stages" className="btn-secondary">Этапы работ</a>
@@ -183,6 +188,7 @@ export default function ProektirovaniePage() {
           <p>
             Оставьте заявку — ответим в течение рабочего дня. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.
           </p>
+          <p>{serviceAreaText}.</p>
           <div className="service-cta-buttons">
             <Link href="/#contacts" className="btn-primary">Оставить заявку</Link>
             <a href="tel:+79189332053" className="btn-secondary">+7 (918) 933-20-53</a>
@@ -191,6 +197,7 @@ export default function ProektirovaniePage() {
       </section>
 
       {/* ===== FOOTER ===== */}
+      <ServiceStructuredData name={serviceName} description={serviceDescription} url={url} />
       <SiteFooter />
     </>
   );

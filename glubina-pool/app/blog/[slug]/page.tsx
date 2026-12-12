@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
 import { ARTICLES } from "../articles";
+import { businessId } from "../../lib/service-area";
+
+const breadcrumbs = [
+  { name: "Главная", href: "/" },
+  { name: "Статьи", href: "/blog/" },
+];
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -68,8 +75,19 @@ export default async function ArticlePage({ params }: Props) {
       name: "Глубина",
       url: "https://glubina-pool.ru",
     },
-    publisher: { "@id": "https://glubina-pool.ru/#organization" },
+    publisher: { "@id": businessId },
     mainEntityOfPage: `https://glubina-pool.ru/blog/${article.slug}/`,
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: breadcrumbs.map(({ name, href }, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name,
+      item: `https://glubina-pool.ru${href}`,
+    })),
   };
 
   return (
@@ -79,9 +97,12 @@ export default async function ArticlePage({ params }: Props) {
       <main className="service-hero article-hero">
         <div className="service-hero-inner">
           <nav className="article-breadcrumbs" aria-label="Хлебные крошки">
-            <Link href="/">Главная</Link>
-            <span aria-hidden="true">/</span>
-            <Link href="/blog/">Статьи</Link>
+            {breadcrumbs.map(({ href, name }, i) => (
+              <Fragment key={href}>
+                {i > 0 && <span aria-hidden="true">/</span>}
+                <Link href={href}>{name}</Link>
+              </Fragment>
+            ))}
           </nav>
           <h1 className="service-hero-title article-title">{article.title}</h1>
           <div className="article-meta">
@@ -133,7 +154,11 @@ export default async function ArticlePage({ params }: Props) {
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\u003c") }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\u003c") }}
       />
     </>
   );

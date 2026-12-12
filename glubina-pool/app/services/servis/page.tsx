@@ -2,11 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
+import { serviceAreaText } from "../../lib/service-area";
+import ServiceStructuredData from "../ServiceStructuredData";
+
+const serviceName = "Сервис и обслуживание бассейна";
+const serviceDescription =
+  "Регулярное ТО, чистка, контроль химии, сезонная консервация. Продлеваем срок службы бассейна и сохраняем качество воды.";
+const url = "https://glubina-pool.ru/services/servis/";
 
 export const metadata: Metadata = {
   title: "Сервис и обслуживание бассейна в Краснодаре — Глубина",
   description:
-    "Регулярное техническое обслуживание бассейна: чистка, контроль химии, сезонная консервация и расконсервация. Краснодар и юг России.",
+    "Регулярное техническое обслуживание бассейна: чистка, контроль химии, сезонная консервация и расконсервация. Обслуживаем бассейны в Краснодаре и по всему краю.",
   keywords: [
     "обслуживание бассейна Краснодар",
     "сервис бассейна",
@@ -16,13 +23,13 @@ export const metadata: Metadata = {
     "контроль химии бассейна",
   ],
   alternates: {
-    canonical: "https://glubina-pool.ru/services/servis/",
+    canonical: url,
   },
   openGraph: {
     title: "Сервис и обслуживание бассейна в Краснодаре",
     description:
       "Регулярное ТО, чистка, контроль химии, сезонная консервация. Продлеваем срок службы бассейна.",
-    url: "https://glubina-pool.ru/services/servis/",
+    url,
     type: "website",
     siteName: "Глубина",
     locale: "ru_RU",
@@ -93,10 +100,8 @@ export default function ServisPage() {
       <main className="service-hero">
         <div className="service-hero-inner">
           <span className="section-label">Услуга</span>
-          <h1 className="service-hero-title">Сервис и обслуживание бассейна</h1>
-          <p className="service-hero-subtitle">
-            Регулярное ТО, чистка, контроль химии, сезонная консервация. Продлеваем срок службы бассейна и сохраняем качество воды.
-          </p>
+          <h1 className="service-hero-title">{serviceName}</h1>
+          <p className="service-hero-subtitle">{serviceDescription}</p>
           <div className="service-hero-buttons">
             <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
             <a href="#stages" className="btn-secondary">Этапы работ</a>
@@ -185,6 +190,7 @@ export default function ServisPage() {
           <p>
             Оставьте заявку — ответим в течение рабочего дня. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.
           </p>
+          <p>{serviceAreaText}.</p>
           <div className="service-cta-buttons">
             <Link href="/#contacts" className="btn-primary">Оставить заявку</Link>
             <a href="tel:+79189332053" className="btn-secondary">+7 (918) 933-20-53</a>
@@ -193,6 +199,7 @@ export default function ServisPage() {
       </section>
 
       {/* ===== FOOTER ===== */}
+      <ServiceStructuredData name={serviceName} description={serviceDescription} url={url} />
       <SiteFooter />
     </>
   );

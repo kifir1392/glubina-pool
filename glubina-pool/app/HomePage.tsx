@@ -10,6 +10,7 @@ import {
 } from "react";
 import { AnimatePresence, LazyMotion, MotionConfig, m } from "framer-motion";
 import Link from "next/link";
+import { serviceAreaText } from "./lib/service-area";
 import SiteFooter from "./components/SiteFooter";
 import PortfolioCarousel from "./components/PortfolioCarousel";
 import ReviewsCarousel from "./components/ReviewsCarousel";
@@ -190,7 +191,7 @@ const FAQ = [
   },
   {
     q: "Работаете ли вы за пределами Краснодара?",
-    a: "Да, работаем по всему югу России: Краснодарский край, Адыгея, Ростовская область, Ставропольский край, Крым. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.",
+    a: "Приоритет — Краснодар, его пригороды и ближайшие станицы и посёлки. Также работаем на побережье — в Анапе, Геленджике, Новороссийске и Сочи — и в Горячем Ключе. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.",
   },
   {
     q: "Какая гарантия на работы?",
@@ -757,12 +758,12 @@ export default function Home() {
           </div>
           <div className="hero-content">
             <div className="hero-heading">
-              <span className="hero-eyebrow">Строительство бассейнов под ключ · Краснодар и юг России</span>
+              <span className="hero-eyebrow">Проектирование, строительство и сервис · Краснодарский край</span>
               <h1 className="hero-title">
                 Бассейны
                 <br />
                 до <span className="hero-accent">глубины</span> души
-                <span className="sr-only"> — строительство бассейнов под ключ в Краснодаре и на юге России</span>
+                <span className="sr-only"> — бассейны в Краснодаре и Краснодарском крае</span>
               </h1>
             </div>
             <m.p
@@ -772,7 +773,7 @@ export default function Home() {
               className="hero-subtitle"
             >
               От первого эскиза до первого заплыва — берём на себя всё или только то, что нужно вам.
-              Инженерный подход, точные расчёты, гарантия до 5 лет. Краснодар и юг России.
+              Инженерный подход, точные расчёты, гарантия до 5 лет.
             </m.p>
             <m.div
               initial={{ opacity: 0, y: 20 }}
@@ -992,7 +993,7 @@ export default function Home() {
               <span className="section-label">Портфолио</span>
               <h2 className="section-title">Наши работы говорят за нас</h2>
               <p className="section-subtitle">
-                150+ бассейнов по всему югу России. Посмотрите, что мы создали для наших клиентов.
+                Более 150 реализованных проектов. Посмотрите, что мы создали для наших клиентов.
               </p>
             </Reveal>
             <Reveal delay={0.1}>
@@ -1092,7 +1093,7 @@ export default function Home() {
               <span className="section-label">Контакты</span>
               <h2 className="section-title">Давайте создадим ваш бассейн</h2>
               <p className="section-subtitle">
-                Расскажите о вашей идее — мы предложим лучшее решение.
+                {serviceAreaText}.
               </p>
             </Reveal>
             <div className="contacts-grid">
@@ -1100,8 +1101,8 @@ export default function Home() {
                 <div className="contact-item">
                   <div className="contact-icon"><Icon d={ICONS.pin} size={20} /></div>
                   <div>
-                    <div className="contact-label">Адрес</div>
-                    <div className="contact-value">Краснодар, Россия</div>
+                    <div className="contact-label">Основной регион</div>
+                    <div className="contact-value">Краснодарский край</div>
                   </div>
                 </div>
                 <div className="contact-item">
