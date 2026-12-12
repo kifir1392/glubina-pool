@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -18,6 +18,9 @@ test("PHP validates synthetic lead text before calling the delivery stub", (t) =
   const dir = mkdtempSync(join(tmpdir(), "glubina-lead-php-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   copyFileSync(new URL("../../server/send-form.php", import.meta.url), join(dir, "send-form.php"));
+  const shared = mkdtempSync(join(tmpdir(), "glubina-shared-"));
+  t.after(() => rmSync(shared, { recursive: true, force: true }));
+  mkdirSync(join(shared, "logs"), { mode: 0o700 });
   const runner = join(dir, "runner.php");
   writeFileSync(runner, `<?php
 function mail(...$args) {
@@ -47,6 +50,7 @@ require __DIR__ . '/send-form.php';
   ];
   for (const entry of cases) {
     const result = spawnSync(php, ["-n", "-d", "disable_functions=mail", "-d", "allow_url_fopen=0", runner], {
+      env: { ...process.env, GLUBINA_SHARED: shared },
       input: JSON.stringify({
         name: entry.name ?? "Тестовая заявка", message: entry.message ?? "",
         phone: "+7 (000) 000-00-00", consent: "1",

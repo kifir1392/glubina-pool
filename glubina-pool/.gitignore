@@ -49,3 +49,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Runtime state and credentials belong outside the checkout.
+**/telegram.json
+**/tg-config.php
+**/publish-config.json
+**/ftps-config.json
+**/shared/config/
+**/shared/logs/
+*.key
+*.p12
+*.pfx
+*.log

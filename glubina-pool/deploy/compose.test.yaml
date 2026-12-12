@@ -1,0 +1,4 @@
+services:
+  apache:
+    ports: !reset []
+    networks: !override [lab]

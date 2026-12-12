@@ -38,3 +38,11 @@ ErrorDocument 404 /404.html
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
 </IfModule>
+
+# Дополнительная защита приватных путей при ручном размещении Apache.
+<FilesMatch "(?i)^(\.env(?:\..*)?|(?:tg-config|telegram|publish-config|ftps-config)\..*|.*\.(log|pem|key|p12|pfx))$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+  RewriteRule (^|/)(shared|private|secrets?|config|logs|leads)(/|$) - [F,NC,L]
+</IfModule>

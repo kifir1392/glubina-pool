@@ -1,0 +1,45 @@
+name: glubina-release-lab
+services:
+  apache:
+    build:
+      context: .
+      dockerfile: Apache.Dockerfile
+    ports:
+      - "127.0.0.1:4380:8080"
+      - "127.0.0.1:4443:8443"
+    volumes:
+      - site:/site:ro
+    networks: [lab, ingress]
+  php:
+    image: php:8.3.37-fpm
+    volumes:
+      - site:/site:ro
+      - config:/shared/config:ro
+      - logs:/shared/logs
+      - ./mail-stub.sh:/lab/mail-stub.sh:ro
+      - ./lab.ini:/usr/local/etc/php/conf.d/lab.ini:ro
+    environment:
+      GLUBINA_LAB: "1"
+      GLUBINA_SHARED: /shared
+    # Keep FPM workers unprivileged and pass only the two settings above.
+    command: ["sh", "-ec", "umask 077; chown www-data:www-data /shared/logs; chmod 700 /shared/logs; printf '[www]\nclear_env = yes\nenv[GLUBINA_LAB] = $$GLUBINA_LAB\nenv[GLUBINA_SHARED] = $$GLUBINA_SHARED\n' > /usr/local/etc/php-fpm.d/zzz-lab.conf; exec php-fpm"]
+    networks: [lab]
+  publisher:
+    build:
+      context: .
+      dockerfile: Publisher.Dockerfile
+    profiles: [tools]
+    volumes:
+      - site:/site
+      - ./release.py:/tools/release.py:ro
+      - ./test_release.py:/tools/test_release.py:ro
+    networks: [lab]
+    entrypoint: ["python3", "/tools/release.py"]
+networks:
+  ingress: {}
+  lab:
+    internal: true
+volumes:
+  site:
+  config:
+  logs:
