@@ -126,7 +126,7 @@ function sendTelegram(#[\SensitiveParameter] array $config, #[\SensitiveParamete
 
 $lab = getenv('GLUBINA_LAB') === '1';
 $failureMessage = 'Ошибка отправки. Позвоните нам: +7 (918) 933-20-53';
-foreach (['name', 'phone', 'message', 'website', 'ts', 'consent', 'referrer',
+foreach (['name', 'phone', 'message', 'website', 'ts', 'consent', 'referrer', 'traffic', 'landing', 'analytics_consent', 'request_id',
           'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as $field) {
     if (isset($_POST[$field]) && !is_string($_POST[$field])) {
         leadFailure(400, 'Некорректные данные заявки');
@@ -198,21 +198,65 @@ if ($consent !== '1') {
     exit;
 }
 
-// Источник лида: UTM-метки и referrer. Чистим управляющие символы, режем длину.
+// Never trust the attribution supplied by a direct POST.
 $sourceParts = [];
-foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as $key) {
-    $value = isset($_POST[$key]) ? trim($_POST[$key]) : '';
-    $value = preg_replace('/[\x00-\x1F\x7F]/', '', $value);
-    if ($value !== '') {
-        $sourceParts[] = $key . '=' . substr($value, 0, 200);
+if (($_POST['analytics_consent'] ?? '') === '1') {
+    if (in_array($_POST['traffic'] ?? '', ['direct', 'referral', 'tagged'], true)) {
+        $sourceParts[] = 'traffic=' . $_POST['traffic'];
+    }
+    $rawCodes = @file_get_contents(__DIR__ . '/campaigns.json', false, null, 0, 65537);
+    $campaigns = $rawCodes !== false && strlen($rawCodes) <= 65536 ? json_decode($rawCodes, true) : [];
+    foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as $key) {
+        $value = $_POST[$key] ?? '';
+        $codes = $campaigns[$key] ?? [];
+        $pattern = $key === 'utm_term' ? '/\A(?=.{1,80}\z)[а-яёa-z]+(?: [а-яёa-z]+)*\z/u' : '/\A[a-z][a-z0-9_]{0,47}\z/';
+        if (strlen($value) <= 160 && preg_match($pattern, $value) && is_array($codes) && in_array($value, $codes, true)) {
+            $sourceParts[] = $key . '=' . $value;
+        }
+    }
+    if (preg_match('~\Ahttps?://(?:yandex\.ru|ya\.ru|google\.com|google\.ru|vk\.com|t\.me|max\.ru|dzen\.ru|mail\.ru|bing\.com|avito\.ru)/\z~', $_POST['referrer'] ?? '')) {
+        $sourceParts[] = 'referrer=' . $_POST['referrer'];
+    }
+    $landing = $_POST['landing'] ?? '';
+    if (preg_match('~\A/(?:(?:calculator|blog|privacy|services/(?:stroitelstvo|proektirovanie|servis|inzhenernye-sistemy))/)?\z~', $landing) ||
+        (preg_match('~\A/blog/[a-z0-9-]{1,120}/\z~', $landing) && is_file(__DIR__ . $landing . 'index.html'))) {
+        $sourceParts[] = 'landing=' . $_POST['landing'];
     }
 }
-$referrer = isset($_POST['referrer']) ? trim($_POST['referrer']) : '';
-$referrer = preg_replace('/[\x00-\x1F\x7F]/', '', $referrer);
-if ($referrer !== '') {
-    $sourceParts[] = 'referrer=' . substr($referrer, 0, 500);
-}
 $source = implode('; ', $sourceParts);
+
+// Serialize retries across PHP workers. Keep only hashes, never lead contents.
+// One private bucket per hash prefix, released automatically on request exit.
+$requestId = $_POST['request_id'] ?? '';
+$success = ['success' => true, 'message' => 'Заявка отправлена'];
+if ($requestId !== '') {
+    if (!preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/', $requestId)) {
+        leadFailure(400, $failureMessage);
+    }
+    $key = hash('sha256', $requestId);
+    $bucket = 'receipts-' . substr($key, 0, 2) . '.json';
+    $file = $leadsDir . '/' . $bucket;
+    if (!$leadsDir || @realpath($leadsDir) !== $leadsDir || (@fileperms($leadsDir) & 0077) !== 0 ||
+        (@lstat($file) !== false && !privateFile($leadsDir, $bucket, 0077))) {
+        leadFailure(503, $failureMessage);
+    }
+    $mask = umask(0077);
+    $lock = @fopen($file, 'c+');
+    umask($mask);
+    if (!$lock || !flock($lock, LOCK_EX)) {
+        leadFailure(503, $failureMessage);
+    }
+    $raw = stream_get_contents($lock);
+    $receipts = $raw === '' ? [] : json_decode($raw, true);
+    if (!is_array($receipts)) {
+        leadFailure(503, $failureMessage);
+    }
+    $receipts = array_filter($receipts, static fn($expiry) => $expiry > time());
+    if (isset($receipts[$key])) {
+        echo json_encode($success);
+        exit;
+    }
+}
 
 // Keep a lead before attempting delivery, including when both channels fail.
 $lead['phone'] = $phoneDigits;
@@ -257,4 +301,14 @@ if (!appendLead($leadsDir, 'leads.log', [
 if (!$mailOk && !$tgOk) {
     leadFailure(500, $failureMessage);
 }
-echo json_encode(['success' => true, 'message' => 'Заявка отправлена']);
+if ($requestId !== '') {
+    $receipts[$key] = time() + 86400;
+    $encoded = json_encode($receipts);
+    if (rewind($lock) && fwrite($lock, $encoded) === strlen($encoded) &&
+        ftruncate($lock, strlen($encoded)) && fflush($lock)) {
+        $success['receipt'] = $requestId;
+    } else {
+        error_log('glubina: receipt journal unavailable');
+    }
+}
+echo json_encode($success);

@@ -3,11 +3,13 @@ import { test } from "node:test";
 import { runLeadSubmission } from "../../app/lib/form.ts";
 
 test("does not prepare or send a second lead while the first transport is pending", async () => {
+  const form = {};
   let state = "idle";
   let prepared = 0;
   const requests = [];
   const response = Promise.withResolvers();
   const submit = () => runLeadSubmission({
+    form, onAttempt() {}, onConversion: assert.fail,
     state,
     prepare: () => {
       prepared++;
@@ -39,6 +41,7 @@ test("does not prepare or send a second lead while the first transport is pendin
 
 test("a rejected validation does not start the transport", async () => {
   await runLeadSubmission({
+    form: {}, onAttempt: assert.fail, onConversion: assert.fail,
     state: "idle",
     prepare: () => undefined,
     transport: () => assert.fail("Invalid data reached the transport"),
@@ -54,9 +57,11 @@ for (const [scenario, transport, expected] of [
     "Ошибка соединения. Попробуйте позже или позвоните нам."],
 ]) {
   test(`handles ${scenario} and allows a later retry`, async () => {
+    const form = {};
     let state = "idle";
     const errors = [];
     const submit = (testTransport) => runLeadSubmission({
+      form, onAttempt() {}, onConversion: assert.fail,
       state,
       prepare: () => {
         state = "sending";

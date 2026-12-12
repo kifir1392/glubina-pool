@@ -2402,3 +2402,58 @@ body::after {
   from { transform: translateY(20px); }
   to { transform: translateY(0); }
 }
+
+/* Согласие на аналитику */
+.cookie-notice {
+  position: relative;
+  z-index: 11;
+  width: min(100%, 27rem);
+  margin: 1.5rem auto 0;
+  padding: 1rem 1.125rem;
+  border: 1px solid #28436a;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #0b1f42, #071226);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 22%);
+  color: var(--foreground);
+  text-align: left;
+  letter-spacing: normal;
+  line-height: 1.45;
+}
+.cookie-notice h2 { font-size: 1rem; font-weight: 600; margin: 0 0 .35rem; scroll-margin-top: 6rem; }
+.cookie-notice p { font-size: .875rem; color: #e2e8f0; margin: 0 0 .875rem; }
+.cookie-notice p a { color: #93c5fd; text-decoration: underline; text-underline-offset: .15em; }
+.cookie-notice div { display: flex; flex-wrap: wrap; gap: .625rem; }
+.cookie-notice button {
+  flex: 1 1 7rem;
+  min-height: 44px;
+  padding: .5rem;
+  background: var(--accent);
+  border: 0;
+  border-radius: .625rem;
+  color: white;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cookie-notice button:hover { background: #1d4ed8; }
+.cookie-settings {
+  font: inherit;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  color: #9ca3af;
+  cursor: pointer;
+}
+.cookie-settings:hover { color: white; }
+.cookie-notice :focus-visible, .cookie-settings:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; }
+@media (min-width: 1360px) and (min-height: 840px) {
+  .hero .cookie-notice { position: absolute; bottom: 1.25rem; left: 1.25rem; }
+}
+@media (max-width: 639px) {
+  .hero .cookie-notice { width: calc(100% + 1.5rem); margin-inline: -.75rem; padding: .875rem; }
+  .hero .cookie-notice div, .site-footer .cookie-notice div { padding-right: 3.25rem; }
+  .hero .cookie-notice p { font-size: .8125rem; }
+  html:not(:has(#cookie-prepaint)) .hero:has(.cookie-notice) { padding-bottom: 5.5rem; }
+}
+@media print, (scripting: none) { .cookie-notice, .cookie-settings { display: none; } }

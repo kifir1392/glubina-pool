@@ -33,27 +33,15 @@ test("validates UTF-8 bytes after PHP trimming and multipart newline normalizati
   assert.ok(validateLead(formFields("", { name: name + "\u00a0" })).name);
 });
 
-test("keeps the home form message and adds only recognized attribution fields", () => {
-  const fields = formFields("Пример сообщения");
-  const data = buildLeadData(fields, "?utm_source=qa&utm_medium=test&utm_campaign=pool&utm_content=&utm_term=a+b&other=ignored",
-    "https://source.invalid/");
-
-  assert.deepEqual(Object.fromEntries(data), {
-    name: "Тестовая заявка", phone, consent: "1", website: "", ts: "1000", message: "Пример сообщения",
-    utm_source: "qa", utm_medium: "test", utm_campaign: "pool", utm_term: "a b", referrer: "https://source.invalid/",
-  });
-  assert.equal(fields.has("utm_source"), false);
-  assert.deepEqual([...buildLeadData(fields, "", "")], [...fields]);
-});
-
-test("preserves attribution boundaries and uses the first occurrence of a UTM key", () => {
-  const fields = formFields("");
-  const source = "s".repeat(200);
-  const referrer = "https://source.invalid/".padEnd(500, "r");
-  const data = buildLeadData(fields, `?utm_source=${source}x&utm_source=second&utm_content=one`, referrer + "x");
-  assert.equal(data.get("utm_source"), source);
-  assert.equal(data.get("utm_content"), "one");
-  assert.equal(data.get("referrer"), referrer);
+test("only consented attribution is added, ignoring form-injected tracking fields", () => {
+  const fields = formFields("Пример сообщения", { utm_source: "injected", analytics_consent: "1" });
+  const clean = buildLeadData(fields);
+  assert.equal(clean.get("message"), "Пример сообщения");
+  assert.equal(clean.has("utm_source"), false);
+  assert.equal(clean.has("analytics_consent"), false);
+  const data = buildLeadData(fields, { utm_source: "yandex" });
+  assert.equal(data.get("utm_source"), "yandex");
+  assert.equal(data.get("analytics_consent"), "1");
 });
 
 test("includes the selected pool configuration and rounded total in the calculator lead", () => {
@@ -61,13 +49,12 @@ test("includes the selected pool configuration and rounded total in the calculat
   const message = formatCalculatorLead({
     length: 6, width: 3, area: 18, heat: true, disinfection: true, autoBw: false, totalRounded: 1380000,
   });
-  const data = buildLeadData(fields, "?utm_source=calculator", "https://source.invalid/", message);
+  const data = buildLeadData(fields, undefined, message);
 
   assert.deepEqual(Object.fromEntries(data), {
     name: "Тестовая заявка", phone, consent: "1", website: "", ts: "1000",
     message: "Расчёт с калькулятора: 6×3 м (18 м²), подогрев: да, автоматическое обеззараживание: да, " +
       "автоматическая промывка фильтра: нет. Ориентир под ключ: ≈ 1\u00a0380\u00a0000 ₽ (скидка −20% на монтаж учтена).",
-    utm_source: "calculator", referrer: "https://source.invalid/",
   });
   assert.equal(fields.get("message"), "Прежний текст");
   assert.deepEqual(validateLead(data), {});
@@ -82,7 +69,7 @@ test("accepts the generated lead text for every calculator configuration", () =>
         const autoBw = Boolean(options & 4);
         const { area, disinfection, totalRounded } = calculatePoolCost({ length, width, heat, autoCl, autoBw });
         const message = formatCalculatorLead({ length, width, area, heat, disinfection, autoBw, totalRounded });
-        assert.deepEqual(validateLead(buildLeadData(formFields(""), "", "", message)), {});
+        assert.deepEqual(validateLead(buildLeadData(formFields(""), undefined, message)), {});
       }
     }
   }

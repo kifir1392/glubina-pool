@@ -1,3 +1,4 @@
+import CookieNotice from "../components/CookieNotice";
 import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../components/SiteHeader";
@@ -60,6 +61,7 @@ export default function BlogPage() {
             12 лет работы с бассейнами в Краснодарском крае.
           </p>
         </div>
+        <CookieNotice />
       </main>
 
       <section className="service-section">

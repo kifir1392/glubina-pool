@@ -1,3 +1,4 @@
+import { CookieSettings } from "./CookieNotice";
 import Link from "next/link";
 
 const SERVICE_LINKS = [
@@ -50,7 +51,7 @@ export default function SiteFooter() {
           </div>
         </div>
         <div className="footer-bottom">
-          © 2026 Глубина · ИП Никифоров Д.В. · ИНН 910514818620 · ОГРНИП 325911200032287 · <Link href="/privacy/">Политика конфиденциальности</Link>
+          © 2026 Глубина · ИП Никифоров Д.В. · ИНН 910514818620 · ОГРНИП 325911200032287 · <Link href="/privacy/">Политика конфиденциальности</Link> · <CookieSettings />
         </div>
       </div>
     </footer>

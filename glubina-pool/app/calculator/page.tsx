@@ -1,12 +1,14 @@
 "use client";
 
+import CookieNotice from "../components/CookieNotice";
+import { attribution, trackGoal } from "../lib/analytics";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import { calculatePoolCost } from "../lib/calculator";
 import {
-  buildLeadData, formatCalculatorLead, formatPhone, resetTs, runLeadSubmission, setTs, trackGoal, validateLead, type LeadFieldErrors,
+  buildLeadData, formatCalculatorLead, formatPhone, resetTs, runLeadSubmission, setTs, validateLead, type LeadFieldErrors,
 } from "../lib/form";
 
 function money(n: number): string {
@@ -40,6 +42,15 @@ export default function CalculatorPage() {
   const { area, size, disinfection, discount, installTotal, equipTotal, totalRounded } =
     calculatePoolCost({ length, width, heat, autoCl, autoBw });
 
+  const interacted = useRef(false);
+  const completed = useRef(false);
+  useEffect(() => {
+    if (interacted.current && !completed.current) {
+      completed.current = true;
+      trackGoal("calc_complete");
+    }
+  }, [length, width, heat, autoCl, autoBw]);
+
   const toggleBackwash = () => {
     const next = !autoBw;
     setAutoBw(next);
@@ -50,11 +61,14 @@ export default function CalculatorPage() {
     e.preventDefault();
     const form = e.currentTarget;
     await runLeadSubmission({
+      form,
       state: submitState,
+      onAttempt: () => trackGoal("form_submit", { form: "calculator" }),
+      onConversion: () => trackGoal("calc_lead"),
       prepare: () => {
         const fields = new FormData(form);
         const message = formatCalculatorLead({ length, width, area, heat, disinfection, autoBw, totalRounded });
-        const data = buildLeadData(fields, window.location.search, document.referrer, message);
+        const data = buildLeadData(fields, attribution(), message);
         const errors = validateLead(data);
         setFieldErrors(errors);
         if (Object.keys(errors).length > 0) return;
@@ -68,7 +82,7 @@ export default function CalculatorPage() {
       },
       onSuccess: () => {
         setSubmitState("success");
-        trackGoal("calc_lead");
+        formStarted.current = false;
         setName("");
         setPhone("+7");
         setConsent(false);
@@ -78,6 +92,7 @@ export default function CalculatorPage() {
         successTimer.current = window.setTimeout(() => setSubmitState("idle"), 10000);
       },
       onError: (message) => {
+        trackGoal("form_error", { form: "calculator" });
         setSubmitState("error");
         setSubmitError(message);
       },
@@ -97,12 +112,18 @@ export default function CalculatorPage() {
             оборудование, закладные и монтаж. Зимняя акция: −20% на монтажные работы.
           </p>
         </div>
+        <CookieNotice />
       </main>
 
       <section className="service-section">
         <div className="service-section-inner">
           <div className="calc-grid">
-            <div className="calc-controls">
+            <div className="calc-controls" onChangeCapture={() => {
+              if (!interacted.current) {
+                interacted.current = true;
+                trackGoal("calc_start");
+              }
+            }}>
               <div className="calc-field">
                 <div className="calc-field-head">
                   <span className="calc-label">Длина бассейна</span>
@@ -217,20 +238,21 @@ export default function CalculatorPage() {
               </div>
 
               <form
-                className="contact-form calc-form"
+                className="contact-form ym-hide-content ym-disable-submit ym-disable-clickmap ym-disable-keys calc-form"
                 onSubmit={onSubmit}
-                onFocus={() => {
+                onInput={(event) => {
+                  if ((event.target as HTMLInputElement).name === "website") return;
                   if (!formStarted.current) {
                     formStarted.current = true;
-                    trackGoal("calc_start");
+                    trackGoal("form_start", { form: "calculator" });
                   }
                 }}
               >
                 <div className="form-hp" aria-hidden="true">
                   <label htmlFor="calc-website">Сайт</label>
-                  <input type="text" id="calc-website" name="website" tabIndex={-1} autoComplete="off" />
+                  <input className="ym-disable-keys" type="text" id="calc-website" name="website" tabIndex={-1} autoComplete="off" />
                 </div>
-                <input type="hidden" name="ts" ref={tsRef} />
+                <input className="ym-disable-keys" type="hidden" name="ts" ref={tsRef} />
                 <h2 className="calc-form-title">Получить точную смету</h2>
                 <p className="calc-form-note">
                   Пришлём расчёт по вашей конфигурации и ответим на вопросы. Без спама.
@@ -238,7 +260,7 @@ export default function CalculatorPage() {
                 <div className="form-group">
                   <label className="form-label" htmlFor="calc-name">Ваше имя</label>
                   <input
-                    className={`form-input${fieldErrors.name ? " invalid" : ""}`}
+                    className={`ym-disable-keys form-input${fieldErrors.name ? " invalid" : ""}`}
                     type="text"
                     id="calc-name"
                     name="name"
@@ -257,7 +279,7 @@ export default function CalculatorPage() {
                 <div className="form-group">
                   <label className="form-label" htmlFor="calc-phone">Телефон</label>
                   <input
-                    className={`form-input${fieldErrors.phone ? " invalid" : ""}`}
+                    className={`ym-disable-keys form-input${fieldErrors.phone ? " invalid" : ""}`}
                     type="tel"
                     id="calc-phone"
                     name="phone"
@@ -273,6 +295,7 @@ export default function CalculatorPage() {
                 </div>
                 <label className="form-consent">
                   <input
+                    className="ym-disable-keys"
                     type="checkbox"
                     name="consent"
                     value="1"

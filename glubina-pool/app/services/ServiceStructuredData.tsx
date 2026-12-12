@@ -1,3 +1,4 @@
+import { serializeJsonLd } from "../lib/json-ld";
 import { businessId, serviceArea, serviceAreaText } from "../lib/service-area";
 
 export default function ServiceStructuredData({ name, description, url }: {
@@ -20,7 +21,7 @@ export default function ServiceStructuredData({ name, description, url }: {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(service).replace(/</g, "\\u003c") }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(service) }}
     />
   );
 }

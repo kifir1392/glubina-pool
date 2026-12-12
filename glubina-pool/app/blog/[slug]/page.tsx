@@ -1,3 +1,5 @@
+import CookieNotice from "../../components/CookieNotice";
+import { serializeJsonLd } from "../../lib/json-ld";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -111,6 +113,7 @@ export default async function ArticlePage({ params }: Props) {
             <span>{article.readMinutes} мин чтения</span>
           </div>
         </div>
+        <CookieNotice />
       </main>
 
       <section className="service-section">
@@ -154,11 +157,11 @@ export default async function ArticlePage({ params }: Props) {
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\u003c") }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\u003c") }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
     </>
   );

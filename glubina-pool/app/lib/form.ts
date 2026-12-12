@@ -2,7 +2,7 @@
 
 export type LeadFieldErrors = { phone?: string; consent?: string; name?: string; message?: string };
 export type LeadSubmitState = "idle" | "sending" | "success" | "error";
-type LeadResponse = { success?: boolean; message?: string };
+type LeadResponse = { receipt?: string; success?: boolean; message?: string };
 
 function trimLeadText(value: FormDataEntryValue | null): string {
   // PHP trim() removes only these characters from the ends.
@@ -79,50 +79,64 @@ function isLocalRun() {
 async function submitLead(formData: FormData): Promise<LeadResponse> {
   if (isLocalRun()) return { success: true };
 
-  const response = await fetch("/send-form.php", { method: "POST", body: formData });
-  return response.json();
+  const response = await fetch("/send-form.php", { method: "POST", body: formData, referrerPolicy: "no-referrer" });
+  const result = await response.json();
+  if (!response.ok) return { success: false, message: result?.message };
+  return result;
 }
 
+type Attempt = { id: string; contents: string };
+const pending = new WeakSet<HTMLFormElement>();
+const retries = new WeakMap<HTMLFormElement, Attempt>();
+
 export async function runLeadSubmission({
-  state, prepare, onSuccess, onError, transport = submitLead,
+  form, state, prepare, onAttempt, onConversion, onSuccess, onError, transport = submitLead,
 }: {
+  form: HTMLFormElement;
   state: LeadSubmitState;
   prepare: () => FormData | undefined;
+  onAttempt: () => void;
+  onConversion: () => void;
   onSuccess: () => void;
   onError: (message: string) => void;
   transport?: (data: FormData) => Promise<LeadResponse>;
 }) {
-  if (state === "sending") return;
-  const data = prepare();
-  if (!data) return;
-
+  if (state === "sending" || pending.has(form)) return;
+  pending.add(form);
   try {
+    const data = prepare();
+    if (!data) return;
+    // A lost response can be retried. Never key a new, reset form by phone.
+    const contents = JSON.stringify(["name", "phone", "message"].map(key => data.get(key)));
+    const last = retries.get(form);
+    const id = last?.contents === contents ? last.id : crypto.randomUUID?.();
+    if (id) {
+      retries.set(form, { contents, id });
+      data.set("request_id", id);
+    }
+    onAttempt();
     const result = await transport(data);
-    if (result.success) onSuccess();
-    else onError(result.message || "Не удалось отправить заявку.");
+    if (result.success === true) {
+      retries.delete(form);
+      if (id && result.receipt === id) onConversion();
+      onSuccess();
+    } else onError(result.message || "Не удалось отправить заявку.");
   } catch {
     onError("Ошибка соединения. Попробуйте позже или позвоните нам.");
+  } finally {
+    pending.delete(form);
   }
 }
 
-export function trackGoal(goal: string) {
-  if (isLocalRun()) return;
-
-  const w = window as unknown as { ym?: (...args: unknown[]) => void };
-  if (typeof w.ym === "function") w.ym(114646906, "reachGoal", goal);
-}
-
-// Метки и источник перехода берутся при отправке заявки.
-export function buildLeadData(fields: FormData, search: string, referrer: string, message?: string): FormData {
+export function buildLeadData(fields: FormData, source?: Record<string, string>, message?: string): FormData {
   const data = new FormData();
-  for (const [key, value] of fields) data.append(key, value);
-  if (message !== undefined) data.set("message", message);
-
-  const params = new URLSearchParams(search);
-  for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]) {
-    const value = params.get(key);
-    if (value) data.set(key, value.slice(0, 200));
+  for (const [key, value] of fields) {
+    if (["name", "phone", "message", "ts", "website", "consent"].includes(key)) data.append(key, value);
   }
-  if (referrer) data.set("referrer", referrer.slice(0, 500));
+  if (message !== undefined) data.set("message", message);
+  if (source) {
+    data.set("analytics_consent", "1");
+    for (const [key, value] of Object.entries(source)) data.set(key, value);
+  }
   return data;
 }

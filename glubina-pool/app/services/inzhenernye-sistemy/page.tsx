@@ -1,3 +1,4 @@
+import CookieNotice from "../../components/CookieNotice";
 import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
@@ -107,6 +108,7 @@ export default function InzhenernyeSistemyPage() {
             <a href="#stages" className="btn-secondary">Этапы работ</a>
           </div>
         </div>
+        <CookieNotice />
       </main>
 
       {/* ===== STAGES ===== */}

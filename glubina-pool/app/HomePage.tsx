@@ -1,5 +1,8 @@
 "use client";
 
+import CookieNotice from "./components/CookieNotice";
+import { attribution, trackGoal } from "./lib/analytics";
+import { serializeJsonLd } from "./lib/json-ld";
 import {
   useCallback,
   useEffect,
@@ -16,7 +19,7 @@ import PortfolioCarousel from "./components/PortfolioCarousel";
 import ReviewsCarousel from "./components/ReviewsCarousel";
 import { PORTFOLIO_ITEMS, REVIEW_ITEMS } from "./content.generated";
 import {
-  buildLeadData, formatPhone, resetTs, runLeadSubmission, setTs, trackGoal, validateLead, type LeadFieldErrors,
+  buildLeadData, formatPhone, resetTs, runLeadSubmission, setTs, validateLead, type LeadFieldErrors,
 } from "./lib/form";
 
 const loadMotionFeatures = () => import("./home-motion").then((module) => module.default);
@@ -517,7 +520,6 @@ function FloatingMessengers() {
               target="_blank"
               rel="noopener noreferrer"
               className={`float-item ${m.id}`}
-              onClick={() => trackGoal("messenger")}
             >
               {m.icon}
               {m.label}
@@ -658,9 +660,12 @@ export default function Home() {
     e.preventDefault();
     const form = e.currentTarget;
     await runLeadSubmission({
+      form,
       state: submitState,
+      onAttempt: () => trackGoal("form_submit", { form: "home" }),
+      onConversion: () => trackGoal("lead"),
       prepare: () => {
-        const data = buildLeadData(new FormData(form), window.location.search, document.referrer);
+        const data = buildLeadData(new FormData(form), attribution());
         const errors = validateLead(data);
         setFieldErrors(errors);
         if (Object.keys(errors).length > 0) return;
@@ -674,7 +679,7 @@ export default function Home() {
       },
       onSuccess: () => {
         setSubmitState("success");
-        trackGoal("lead");
+        formStarted.current = false;
         form.reset();
         setMessage("");
         setPhone("+7");
@@ -683,6 +688,7 @@ export default function Home() {
         successTimer.current = window.setTimeout(() => setSubmitState("idle"), 10000);
       },
       onError: (message) => {
+        trackGoal("form_error", { form: "home" });
         setSubmitState("error");
         setSubmitError(message);
       },
@@ -795,6 +801,7 @@ export default function Home() {
             Ныряйте глубже
             <Icon d={ICONS.arrowDown} size={18} />
           </m.a>
+          <CookieNotice />
         </main>
 
         {/* ===== ФОРМАТЫ СОТРУДНИЧЕСТВА ===== */}
@@ -1138,7 +1145,6 @@ export default function Home() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className={`messenger-btn ${m.id}`}
-                      onClick={() => trackGoal("messenger")}
                     >
                       {m.icon}
                       {m.label}
@@ -1149,25 +1155,26 @@ export default function Home() {
 
               <form
                 id="form"
-                className="contact-form"
+                className="contact-form ym-hide-content ym-disable-submit ym-disable-clickmap ym-disable-keys"
                 onSubmit={onSubmit}
-                onFocus={() => {
+                onInput={(event) => {
+                  if ((event.target as HTMLInputElement).name === "website") return;
                   if (!formStarted.current) {
                     formStarted.current = true;
-                    trackGoal("form_start");
+                    trackGoal("form_start", { form: "home" });
                   }
                 }}
               >
                 {/* Ловушка для ботов: человек это поле не видит и не заполняет */}
                 <div className="form-hp" aria-hidden="true">
                   <label htmlFor="website">Сайт</label>
-                  <input type="text" id="website" name="website" tabIndex={-1} autoComplete="off" />
+                  <input className="ym-disable-keys" type="text" id="website" name="website" tabIndex={-1} autoComplete="off" />
                 </div>
-                <input type="hidden" name="ts" ref={tsRef} />
+                <input className="ym-disable-keys" type="hidden" name="ts" ref={tsRef} />
                 <div className="form-group">
                   <label className="form-label" htmlFor="name">Ваше имя</label>
                   <input
-                    className={`form-input${fieldErrors.name ? " invalid" : ""}`}
+                    className={`ym-disable-keys form-input${fieldErrors.name ? " invalid" : ""}`}
                     type="text"
                     id="name"
                     name="name"
@@ -1184,7 +1191,7 @@ export default function Home() {
                 <div className="form-group">
                   <label className="form-label" htmlFor="phone">Телефон</label>
                   <input
-                    className={`form-input${fieldErrors.phone ? " invalid" : ""}`}
+                    className={`ym-disable-keys form-input${fieldErrors.phone ? " invalid" : ""}`}
                     type="tel"
                     id="phone"
                     name="phone"
@@ -1204,7 +1211,7 @@ export default function Home() {
                 <div className="form-group">
                   <label className="form-label" htmlFor="message">Сообщение</label>
                   <textarea
-                    className={`form-textarea${flash ? " flash" : ""}`}
+                    className={`ym-disable-keys form-textarea${flash ? " flash" : ""}`}
                     id="message"
                     name="message"
                     placeholder="Опишите ваш проект: размеры участка, пожелания, бюджет"
@@ -1220,6 +1227,7 @@ export default function Home() {
                 </div>
                 <label className="form-consent">
                   <input
+                    className="ym-disable-keys"
                     type="checkbox"
                     name="consent"
                     value="1"
@@ -1296,7 +1304,7 @@ export default function Home() {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+            __html: serializeJsonLd({
               "@context": "https://schema.org",
               "@type": "FAQPage",
               mainEntity: FAQ.map((f) => ({

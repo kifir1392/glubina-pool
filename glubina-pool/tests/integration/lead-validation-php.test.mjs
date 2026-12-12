@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFile, spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-test("PHP validates synthetic lead text before calling the delivery stub", (t) => {
+test("PHP validates synthetic lead text before calling the delivery stub and confirms delivery once", async (t) => {
   const php = process.env.GLUBINA_TEST_PHP || "php";
   const probe = spawnSync(php, ["-n", "-v"], { encoding: "utf8" });
   if (!process.env.GLUBINA_TEST_PHP && probe.error?.code === "ENOENT") {
@@ -18,6 +18,7 @@ test("PHP validates synthetic lead text before calling the delivery stub", (t) =
   const dir = mkdtempSync(join(tmpdir(), "glubina-lead-php-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   copyFileSync(new URL("../../server/send-form.php", import.meta.url), join(dir, "send-form.php"));
+  copyFileSync(new URL("../../public/campaigns.json", import.meta.url), join(dir, "campaigns.json"));
   const shared = mkdtempSync(join(tmpdir(), "glubina-shared-"));
   t.after(() => rmSync(shared, { recursive: true, force: true }));
   mkdirSync(join(shared, "logs"), { mode: 0o700 });
@@ -25,14 +26,15 @@ test("PHP validates synthetic lead text before calling the delivery stub", (t) =
   writeFileSync(runner, `<?php
 function mail(...$args) {
     fwrite(STDERR, "MAIL STUB\\n");
-    return true;
+    if (getenv("DELAY")) usleep(100000);
+    return !getenv("FAIL_MAIL");
 }
 register_shutdown_function(function () {
     fwrite(STDERR, 'HTTP ' . http_response_code() . "\\n");
 });
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_POST = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
-$_POST['ts'] = (string) (microtime(true) * 1000 - 3000);
+$_POST['ts'] ??= (string) (microtime(true) * 1000 - 3000);
 require __DIR__ . '/send-form.php';
 `);
 
@@ -68,4 +70,49 @@ require __DIR__ . '/send-form.php';
       assert.match(result.stderr, /^MAIL STUB\r?\nHTTP\s*$/);
     }
   }
+  const request = (fields, env = {}) => new Promise((resolve, reject) => {
+    const child = execFile(php, ["-n", "-d", "disable_functions=mail", "-d", "allow_url_fopen=0",
+      "-d", "sendmail_path=/bin/sh /lab/mail-stub.sh", runner], {
+      env: { ...process.env, GLUBINA_SHARED: shared, GLUBINA_LAB: "1", ...env },
+    }, (error, stdout, stderr) => {
+      if (error) return reject(error);
+      try { resolve({ ...JSON.parse(stdout), stderr }); } catch (e) { reject(e); }
+    });
+    child.stdin.end(JSON.stringify({ name: "Synthetic", phone: "70000000000", consent: "1", ...fields }));
+  });
+  const request_id = crypto.randomUUID();
+  const lead = { request_id, analytics_consent: "1", utm_source: "yandex", utm_term: "79001234567",
+    referrer: "https://google.com/?name=Private", landing: "/calculator/" };
+  for (const rejection of [{ website: "spam" }, { ts: "0" }]) {
+    const result = await request({ ...lead, ...rejection });
+    assert.equal(result.success, true);
+    assert.equal(result.receipt, undefined);
+    assert.doesNotMatch(JSON.stringify(result), /honeypot|timestamp|spam|MAIL STUB/);
+  }
+  const failure = await request(lead, { FAIL_MAIL: "1" });
+  assert.equal(failure.success, false);
+  assert.equal(failure.receipt, undefined);
+  const responses = await Promise.all([request(lead, { DELAY: "1" }), request(lead, { DELAY: "1" })]);
+  assert.equal(responses.filter(r => r.receipt === request_id).length, 1);
+  assert.equal(responses.filter(r => r.stderr.includes("MAIL STUB")).length, 1);
+  assert.equal((await request(lead)).receipt, undefined);
+  const campaigns = join(dir, "campaigns.json");
+  const dictionary = JSON.parse(readFileSync(campaigns, "utf8"));
+  dictionary.utm_campaign.push("new_krd");
+  writeFileSync(campaigns, JSON.stringify(dictionary));
+  const runtime = await request({ ...lead, request_id: crypto.randomUUID(), utm_campaign: "new_krd",
+    utm_content: "telegram", utm_medium: "cpc", utm_term: "бассейн под ключ" });
+  assert.equal(runtime.success, true);
+  const config = join(shared, "config");
+  mkdirSync(config, { mode: 0o700 });
+  writeFileSync(join(config, "telegram.json"), JSON.stringify({ token: "12345:" + "x".repeat(25), chat_id: "1" }), { mode: 0o600 });
+  writeFileSync(join(config, "telegram-response.json"), '{"ok":true}');
+  const next = crypto.randomUUID();
+  const telegram = await request({ ...lead, request_id: next, analytics_consent: "" }, { FAIL_MAIL: "1" });
+  assert.equal(telegram.receipt, next);
+  const log = readFileSync(join(shared, "logs/leads.log"), "utf8");
+  assert.match(log, /utm_source=yandex; landing=/);
+  assert.match(log, /utm_medium=cpc; utm_campaign=new_krd; utm_term=бассейн под ключ/);
+  assert.doesNotMatch(log, /Private|79001234567|utm_content=telegram/);
+  assert.equal(log.trim().split("\n").map(line => JSON.parse(line)).at(-2).source, "");
 });
