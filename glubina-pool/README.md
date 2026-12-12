@@ -20,7 +20,14 @@ The development server binds to loopback. Both forms simulate a successful submi
 
 `npm run build` generates the production export in `out/`. Run `npm run preview` to serve that export at `http://127.0.0.1:4173`. Preview uses simulated forms and blocks external resource requests and native form submissions with Content Security Policy. The deployed site uses live Metrica and the real form endpoint.
 
-Production deployment requires running `node scripts/publish.mjs --publish-production` in an interactive terminal and confirming the upload. Double-clicking the batch file stops at the guard, before credentials are read.
+For release verification, local publication and rollback, see the [deployment guide](deploy/README.md). Production publication is subject to the [infrastructure acceptance criteria](../ROADMAP.md#допуск-к-первой-безопасной-публикации).
+
+## Добавление объекта или отзыва
+
+1. Создай отдельную папку в `content/portfolio/` или `content/reviews/`.
+2. В `text.txt` укажи заголовок или имя автора первой строкой. На следующей строке можно указать `Место: Город`. Описание или отзыв запиши отдельными абзацами.
+3. Положи изображения рядом с `text.txt` или в подпапку `photos/`. Для портфолио изображения из `photos/` идут первыми. Имена внутри каждого каталога сортируются по алфавиту, поэтому для управляемого порядка используй префиксы `01-`, `02-`. Отзыв показывает первую фотографию либо инициал автора, если фото отсутствует.
+4. Запусти `npm run build` и `npm run preview`. Генератор обновляет `app/content.generated.ts` и `public/content/` при сборке, а экспорт содержит готовые фотографии.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
