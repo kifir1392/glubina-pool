@@ -76,6 +76,8 @@ const styles: Record<string, CSSProperties> = {
 export default function NotFound() {
   return (
     <div style={styles.wrap}>
+      <title>Страница не найдена — Глубина</title>
+      <meta name="description" content="Запрошенная страница сайта «Глубина.» не найдена." />
       <div style={styles.inner}>
         <p style={styles.code}>404</p>
         <h1 style={styles.title}>Такой страницы у нас нет</h1>

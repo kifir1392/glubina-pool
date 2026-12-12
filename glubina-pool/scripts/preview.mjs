@@ -46,6 +46,19 @@ function isWithinRoot(file) {
   return !isAbsolute(name) && name !== ".." && !name.startsWith(".." + sep);
 }
 
+async function notFound(request, response) {
+  response.writeHead(404, { "Content-Type": mime[".html"] });
+  if (request.method === "HEAD") {
+    response.end();
+    return;
+  }
+  try {
+    await pipeline(createReadStream(join(root, "404.html")), response);
+  } catch {
+    response.destroy();
+  }
+}
+
 createServer(async (request, response) => {
   response.setHeader("Content-Security-Policy", policy);
   response.setHeader("X-Content-Type-Options", "nosniff");
@@ -59,24 +72,38 @@ createServer(async (request, response) => {
     return;
   }
 
+  let url;
   let pathname;
   try {
-    pathname = decodeURIComponent(new URL(request.url, origin).pathname);
+    url = new URL(request.url, origin);
+    pathname = decodeURIComponent(url.pathname);
   } catch {
     response.writeHead(400).end();
     return;
   }
   let file = join(root, pathname);
-  if (!isWithinRoot(file) || pathname.split(/[\\/]/).some((part) => part.startsWith("."))) {
+  if (url.origin !== origin || !isWithinRoot(file) ||
+      pathname.split(/[\\/]/).some((part) => part.startsWith("."))) {
     response.writeHead(404).end();
     return;
   }
 
+  if (/^\/(?:404(?:\.html)?|_not-found)(?:\/index\.html|\/)?$/.test(pathname)) {
+    await notFound(request, response);
+    return;
+  }
+
   try {
-    if ((await stat(file)).isDirectory()) file = join(file, "index.html");
+    const directory = (await stat(file)).isDirectory();
+    if (directory) file = join(file, "index.html");
     file = await realpath(file);
     if (!isWithinRoot(file) || !(await stat(file)).isFile()) {
-      response.writeHead(404).end();
+      await notFound(request, response);
+      return;
+    }
+    if (directory ? !url.pathname.endsWith("/") : pathname.endsWith("/index.html")) {
+      url.pathname = directory ? url.pathname + "/" : url.pathname.slice(0, url.pathname.lastIndexOf("/") + 1);
+      response.writeHead(301, { Location: url.href }).end();
       return;
     }
     response.writeHead(200, { "Content-Type": mime[extname(file)] ?? "application/octet-stream" });
@@ -84,6 +111,7 @@ createServer(async (request, response) => {
     else await pipeline(createReadStream(file), response);
   } catch (error) {
     if (response.headersSent) response.destroy();
-    else response.writeHead(["ENOENT", "ENOTDIR"].includes(error.code) ? 404 : 500).end();
+    else if (["ENOENT", "ENOTDIR"].includes(error.code)) await notFound(request, response);
+    else response.writeHead(500).end();
   }
 }).listen(4173, "127.0.0.1", () => console.log(`Локальный просмотр: ${origin}`));

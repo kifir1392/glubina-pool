@@ -776,7 +776,7 @@ a {
 
 .about-stats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
 }
 
@@ -787,6 +787,12 @@ a {
   padding: 2rem;
   text-align: center;
   transition: all 0.3s;
+}
+
+@media (max-width: 480px) {
+  .stat-card {
+    padding-inline: 0.75rem;
+  }
 }
 
 .stat-card:hover {
@@ -2386,3 +2392,13 @@ body::after {
   margin-bottom: 0.8rem;
 }
 .article-body ul { padding-left: 1.2rem; margin-bottom: 1rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-heading {
+    animation: hero-heading-enter 0.8s ease-out both;
+  }
+}
+
+@keyframes hero-heading-enter {
+  from { transform: translateY(20px); }
+  to { transform: translateY(0); }
+}

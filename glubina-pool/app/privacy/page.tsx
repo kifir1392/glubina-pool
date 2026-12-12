@@ -2,13 +2,26 @@ import type { Metadata } from "next";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 
+const title = "Политика конфиденциальности — Глубина";
+const description =
+  "Политика обработки персональных данных сайта glubina-pool.ru: какие данные собираются, для чего и как защищаются.";
+const url = "https://glubina-pool.ru/privacy/";
+
 export const metadata: Metadata = {
-  title: "Политика конфиденциальности — Глубина",
-  description:
-    "Политика обработки персональных данных сайта glubina-pool.ru: какие данные собираются, для чего и как защищаются.",
-  alternates: {
-    canonical: "https://glubina-pool.ru/privacy/",
+  title,
+  description,
+  alternates: { canonical: url },
+  robots: { index: false, follow: true },
+  openGraph: {
+    title,
+    description,
+    url,
+    type: "website",
+    locale: "ru_RU",
+    siteName: "Глубина",
+    images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "Глубина." }],
   },
+  twitter: { card: "summary_large_image", title, description, images: ["/og-image.jpg"] },
 };
 
 export default function PrivacyPage() {
