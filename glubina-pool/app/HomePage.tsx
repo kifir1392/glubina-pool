@@ -1,5 +1,6 @@
 "use client";
 
+import { installationOffer } from "./lib/promotion.mjs";
 import CookieNotice from "./components/CookieNotice";
 import { attribution, trackGoal } from "./lib/analytics";
 import { serializeJsonLd } from "./lib/json-ld";
@@ -117,7 +118,7 @@ const FORMATS: {
       "Подбор и поставка оборудования и закладных",
       "Земляные работы, чаша, гидроизоляция, отделка",
       "Монтаж, пуско-наладка, запуск воды",
-      "Гарантия до 5 лет",
+      "Гарантия на наш монтаж от 1 до 2 лет по договору",
     ],
     yours: ["Пожелания, бюджет и доступ к участку", "Приёмка этапов и готового бассейна"],
   },
@@ -129,7 +130,7 @@ const FORMATS: {
     short: "Оборудование и закладные из проверенных прайсов с подбором под ваш проект.",
     price: "стоимость — по спецификации оборудования",
     ours: [
-      "Подбор оборудования под чашу и бюджет",
+      "Бесплатный подбор оборудования при покупке у нас",
       "Закладные: скиммеры, форсунки, прожекторы, донный слив",
       "Гидравлический расчёт и схема обвязки",
       "Поставка на объект и консультации по монтажу",
@@ -146,7 +147,7 @@ const FORMATS: {
     ours: [
       "Монтаж оборудования и обвязка техпомещения",
       "Пуско-наладка и балансировка системы",
-      "Гарантия на выполненные работы",
+      "Гарантия на наш монтаж от 1 до 2 лет по договору",
     ],
     yours: ["Оборудование, закладные и материалы", "Готовая чаша и техпомещение"],
   },
@@ -194,11 +195,11 @@ const FAQ = [
   },
   {
     q: "Работаете ли вы за пределами Краснодара?",
-    a: "Приоритет — Краснодар, его пригороды и ближайшие станицы и посёлки. Также работаем на побережье — в Анапе, Геленджике, Новороссийске и Сочи — и в Горячем Ключе. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.",
+    a: "Приоритет — Краснодар, его пригороды и ближайшие станицы и посёлки. Также работаем на побережье — в Анапе, Геленджике, Новороссийске и Сочи — и в Горячем Ключе. По Краснодару выезжаем бесплатно. Стоимость выезда по краю согласуем индивидуально.",
   },
   {
-    q: "Какая гарантия на работы?",
-    a: "Даём гарантию до 5 лет. Точный срок и условия фиксируются в договоре и зависят от состава работ. Сервисное обслуживание — отдельно.",
+    q: "Какая гарантия на оборудование и монтаж?",
+    a: "На оборудование действует гарантия до 5 лет по условиям производителя. На собственные монтажные работы даём гарантию от 1 до 2 лет. Срок указываем в договоре.",
   },
   {
     q: "Нужно ли разрешение на строительство бассейна?",
@@ -630,7 +631,7 @@ export default function Home() {
     setFlash(true);
     if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
     flashTimer.current = window.setTimeout(() => setFlash(false), 1800);
-    smoothScrollTo("contacts");
+    smoothScrollTo("form");
   }, []);
 
   const toggleModule = (id: string) => {
@@ -717,7 +718,7 @@ export default function Home() {
                 </a>
               ))}
               <a href="tel:+79189332053" className="header-phone">+7 (918) 933-20-53</a>
-              <a href="#contacts" className="btn-nav">Обсудить проект</a>
+              <a href="#form" className="btn-nav">Оставить заявку</a>
             </nav>
             <button
               className="burger"
@@ -743,8 +744,8 @@ export default function Home() {
               <a href="tel:+79189332053" className="header-phone" onClick={() => setIsMenuOpen(false)}>
                 +7 (918) 933-20-53
               </a>
-              <a href="#contacts" className="btn-nav" onClick={() => setIsMenuOpen(false)}>
-                Обсудить проект
+              <a href="#form" className="btn-nav" onClick={() => setIsMenuOpen(false)}>
+                Оставить заявку
               </a>
             </div>
           )}
@@ -778,8 +779,7 @@ export default function Home() {
               transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
               className="hero-subtitle"
             >
-              От первого эскиза до первого заплыва — берём на себя всё или только то, что нужно вам.
-              Инженерный подход, точные расчёты, гарантия до 5 лет.
+              От первого эскиза до первого заплыва. На бесплатной консультации подберём решение под ваш бюджет.
             </m.p>
             <m.div
               initial={{ opacity: 0, y: 20 }}
@@ -787,8 +787,8 @@ export default function Home() {
               transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
               className="hero-buttons"
             >
-              <a href="#contacts" className="btn-primary">Обсудить проект</a>
-              <a href="#services" className="btn-secondary">Выбрать формат</a>
+              <a href="#form" className="btn-primary">Оставить заявку</a>
+              <a href="#messengers" className="btn-secondary">Написать в мессенджер</a>
             </m.div>
           </div>
           <m.a
@@ -943,7 +943,7 @@ export default function Home() {
 
               <div className="format-cta-row">
                 <p className="format-cta-note">
-                  Смета — только на выбранные работы. Выезд инженера по Краснодару — бесплатно.
+                  В смету включим только выбранные работы. По Краснодару выезжаем бесплатно. Стоимость выезда по краю согласуем индивидуально.
                 </p>
                 <button
                   type="button"
@@ -951,7 +951,7 @@ export default function Home() {
                   onClick={discussFormat}
                   disabled={activeFormat === "custom" && chosenModules.length === 0}
                 >
-                  {activeFormat === "custom" ? "Обсудить свой набор" : "Обсудить этот формат"}
+                  Оставить заявку
                   <Icon d={ICONS.arrowRight} size={16} className="btn-arrow" />
                 </button>
               </div>
@@ -980,7 +980,7 @@ export default function Home() {
                   <h2 className="section-title">Прикиньте бюджет бассейна за минуту</h2>
                   <p className="section-subtitle">
                     Размер и опции — покажем примерную стоимость под ключ: чаша, стройка,
-                    оборудование и монтаж. Зимняя акция: −20% на монтажные работы.
+                    оборудование и монтаж.{installationOffer.label && ` ${installationOffer.label}.`}
                     Точная смета — после выезда инженера.
                   </p>
                 </div>
@@ -998,13 +998,18 @@ export default function Home() {
           <div className="portfolio-inner">
             <Reveal>
               <span className="section-label">Портфолио</span>
-              <h2 className="section-title">Наши работы говорят за нас</h2>
+              <h2 className="section-title">Бассейны на участках наших клиентов</h2>
               <p className="section-subtitle">
-                Более 150 реализованных проектов. Посмотрите, что мы создали для наших клиентов.
+                Посмотрите, как выглядят разные чаши и отделка. Выберите понравившийся проект, чтобы обсудить похожий бассейн.
               </p>
             </Reveal>
             <Reveal delay={0.1}>
               <PortfolioCarousel items={PORTFOLIO_ITEMS} onWantSimilar={prefillAndGo} />
+              <div className="service-links">
+                <Link className="service-link" href="/services/stroitelstvo/">Как строим бассейн</Link>
+                <Link className="service-link" href="/calculator/">Рассчитать стоимость</Link>
+                {REVIEW_ITEMS.length > 0 && <a className="service-link" href="#reviews">Отзывы владельцев</a>}
+              </div>
             </Reveal>
           </div>
         </section>
@@ -1022,6 +1027,10 @@ export default function Home() {
               </Reveal>
               <Reveal delay={0.1}>
                 <ReviewsCarousel items={REVIEW_ITEMS} />
+                <div className="service-links">
+                  <a className="service-link" href="#form">Оставить заявку</a>
+                  <a className="service-link" href="#services">Выбрать формат работ</a>
+                </div>
               </Reveal>
             </div>
           </section>
@@ -1034,34 +1043,33 @@ export default function Home() {
               <span className="section-label">О компании</span>
               <h2 className="section-title">Почему выбирают нас</h2>
               <p className="section-subtitle">
-                12 лет строим бассейны. 150+ довольных клиентов. Гарантия до 5 лет.
-                Цифры говорят сами за себя.
+                Наш специалист знает все этапы создания бассейна — от производства чаши до пусконаладки. Объяснит, что важно предусмотреть сразу и какие опции можно добавить позже.
               </p>
             </Reveal>
             <Reveal className="about-stats" delay={0.05}>
               <div className="stat-card">
-                <div className="stat-number">12<span>+</span></div>
-                <div className="stat-label">лет в индустрии</div>
+                <div className="stat-number">12</div>
+                <div className="stat-label">лет личного опыта специалиста в сфере бассейнов</div>
               </div>
               <div className="stat-card">
-                <div className="stat-number">150<span>+</span></div>
-                <div className="stat-label">реализованных объектов</div>
+                <div className="stat-number">8</div>
+                <div className="stat-label">лет технической и монтажной практики</div>
               </div>
               <div className="stat-card">
-                <div className="stat-number">8000</div>
-                <div className="stat-label">м² построено</div>
+                <div className="stat-number"><span>до</span> 5</div>
+                <div className="stat-label">лет гарантии на оборудование по условиям производителя</div>
               </div>
               <div className="stat-card">
-                <div className="stat-number">5<span> лет</span></div>
-                <div className="stat-label">гарантия</div>
+                <div className="stat-number">1<span>–</span>2</div>
+                <div className="stat-label">года гарантии на наш монтаж по договору</div>
               </div>
             </Reveal>
             <div className="about-features">
               {[
                 {
                   icon: "shield",
-                  title: "Гарантия до 5 лет",
-                  desc: "Точный срок и условия фиксируем в договоре. Сервисное обслуживание после сдачи.",
+                  title: "Бесплатная консультация",
+                  desc: "Обсудим размеры чаши, место на участке и технические решения в рамках вашего бюджета.",
                 },
                 {
                   icon: "calc",
@@ -1070,13 +1078,13 @@ export default function Home() {
                 },
                 {
                   icon: "cube",
-                  title: "Проверенное оборудование",
-                  desc: "Работаем с Emaux, Hayward, Kripsol, AquaViva. Подбираем под бюджет.",
+                  title: "Подбор оборудования",
+                  desc: "Подберём фильтр, насос и автоматику под объём воды. При покупке оборудования у нас подбор бесплатный.",
                 },
                 {
                   icon: "users",
-                  title: "Своя бригада",
-                  desc: "Без субподрядчиков. Контроль качества на каждом этапе строительства.",
+                  title: "Выезд на участок",
+                  desc: "По Краснодару выезжаем бесплатно. Стоимость выезда по краю согласуем индивидуально.",
                 },
               ].map((f, i) => (
                 <Reveal key={f.title} delay={i * 0.06}>
@@ -1137,7 +1145,7 @@ export default function Home() {
                     <div className="contact-value">Пн–Сб: 9:00 – 19:00</div>
                   </div>
                 </div>
-                <div className="messenger-row">
+                <div className="messenger-row" id="messengers" aria-label="Выберите мессенджер" role="group">
                   {MESSENGERS.map((m) => (
                     <a
                       key={m.id}
@@ -1246,7 +1254,7 @@ export default function Home() {
                   <span className="field-error" role="alert">{fieldErrors.consent}</span>
                 )}
                 <button type="submit" className="form-submit" disabled={submitState === "sending"}>
-                  {submitState === "sending" ? "Отправка…" : "Отправить заявку"}
+                  {submitState === "sending" ? "Отправка…" : "Оставить заявку"}
                 </button>
                 {submitState === "success" && (
                   <div className="form-status success" role="status">

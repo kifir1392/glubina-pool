@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
-import { serviceAreaText } from "../../lib/service-area";
+import ServiceContact from "../ServiceContact";
+import ContactActions from "../../components/ContactActions";
 import ServiceStructuredData from "../ServiceStructuredData";
 
 const serviceName = "Сервис и обслуживание бассейна";
 const serviceDescription =
-  "Регулярное ТО, чистка, контроль химии, сезонная консервация. Продлеваем срок службы бассейна и сохраняем качество воды.";
+  "Чистка, контроль химии и сезонное обслуживание. Специалист с 8-летней технической и монтажной практикой поможет подобрать режим ухода.";
 const url = "https://glubina-pool.ru/services/servis/";
 
 export const metadata: Metadata = {
@@ -104,8 +105,7 @@ export default function ServisPage() {
           <h1 className="service-hero-title">{serviceName}</h1>
           <p className="service-hero-subtitle">{serviceDescription}</p>
           <div className="service-hero-buttons">
-            <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
-            <a href="#stages" className="btn-secondary">Этапы работ</a>
+            <ContactActions />
           </div>
         </div>
         <CookieNotice />
@@ -180,25 +180,13 @@ export default function ServisPage() {
           </div>
           <div className="price-cta">
             <p>Точный расчёт — после обсуждения задачи. Смета по пунктам, без скрытых статей.</p>
-            <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
+            <Link href="/#form" className="btn-primary">Оставить заявку</Link>
           </div>
         </div>
       </section>
 
       {/* ===== CTA ===== */}
-      <section className="service-cta">
-        <div className="service-cta-inner">
-          <h2>Готовы обсудить проект?</h2>
-          <p>
-            Оставьте заявку — ответим в течение рабочего дня. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.
-          </p>
-          <p>{serviceAreaText}.</p>
-          <div className="service-cta-buttons">
-            <Link href="/#contacts" className="btn-primary">Оставить заявку</Link>
-            <a href="tel:+79189332053" className="btn-secondary">+7 (918) 933-20-53</a>
-          </div>
-        </div>
-      </section>
+      <ServiceContact question="Что нужно вашему бассейну в этом сезоне?" />
 
       {/* ===== FOOTER ===== */}
       <ServiceStructuredData name={serviceName} description={serviceDescription} url={url} />

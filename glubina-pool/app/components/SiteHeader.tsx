@@ -55,7 +55,7 @@ export default function SiteHeader() {
             <Link key={l.href} href={l.href} className="nav-link">{l.label}</Link>
           ))}
           <a href="tel:+79189332053" className="header-phone">+7 (918) 933-20-53</a>
-          <Link href="/#contacts" className="btn-nav">Обсудить проект</Link>
+          <Link href="/#form" className="btn-nav">Оставить заявку</Link>
         </nav>
         <button
           className="burger"
@@ -78,7 +78,7 @@ export default function SiteHeader() {
             <Link key={l.href} href={l.href} className="nav-link" onClick={() => setOpen(false)}>{l.label}</Link>
           ))}
           <a href="tel:+79189332053" className="header-phone" onClick={() => setOpen(false)}>+7 (918) 933-20-53</a>
-          <Link href="/#contacts" className="btn-nav" onClick={() => setOpen(false)}>Обсудить проект</Link>
+          <Link href="/#form" className="btn-nav" onClick={() => setOpen(false)}>Оставить заявку</Link>
         </div>
       )}
     </header>

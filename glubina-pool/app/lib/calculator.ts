@@ -1,3 +1,4 @@
+import { installationOffer } from "./promotion.mjs";
 /* Цены — из рабочих прайсов компании (декабрь 2026):
    чаша и стройка — прайс «Стоимость строительных работ»;
    оборудование, закладные и обвязка — розница прайсов поставщиков;
@@ -57,7 +58,6 @@ const DOZBOX = 192000; // станция управления промывкой
 const INSTALL_HEAT = 18125; // монтаж подогрева, прайс «Услуги»
 const INSTALL_DOZ = 10500; // монтаж станции дозации
 const INSTALL_DOZBOX = 26000; // монтаж станции DOZBOX 2
-const PROMO_RATE = 0.2; // «Зимняя акция»: −20% на монтажные работы
 
 function pickSize(l: number, w: number): SizePrice {
   let best = SIZES[0];
@@ -94,7 +94,7 @@ export function calculatePoolCost({ length, width, heat, autoCl, autoBw }: PoolO
   const autoEquip = autoBw ? DOZBOX + size.autoclean : autoCl ? DOZ_STATION : 0;
   const installBase =
     size.install + (heat ? INSTALL_HEAT : 0) + (autoBw ? INSTALL_DOZBOX : autoCl ? INSTALL_DOZ : 0);
-  const discount = Math.round(installBase * PROMO_RATE);
+  const discount = Math.round(installBase * installationOffer.percent / 100);
   const installTotal = installBase - discount;
   const equipTotal = size.equip + heatEquip + autoEquip;
   const total = size.bowl + size.build + equipTotal + installTotal;

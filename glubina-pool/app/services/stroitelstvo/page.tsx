@@ -3,18 +3,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
-import { serviceAreaText } from "../../lib/service-area";
+import ServiceContact from "../ServiceContact";
+import ContactActions from "../../components/ContactActions";
 import ServiceStructuredData from "../ServiceStructuredData";
 
 const serviceName = "Строительство бассейнов под ключ";
 const serviceDescription =
-  "Полный цикл: от выезда на участок до пуско-наладки. Один подрядчик — одна ответственность. Гарантия до 5 лет.";
+  "Наш специалист знает все этапы строительства бассейна — от производства чаши до пусконаладки. Гарантия на наши монтажные работы — от 1 до 2 лет по договору.";
 const url = "https://glubina-pool.ru/services/stroitelstvo/";
 
 export const metadata: Metadata = {
   title: "Строительство бассейнов под ключ в Краснодаре — Глубина",
   description:
-    "Полный цикл строительства бассейна: проектирование, земляные работы, устройство чаши, монтаж оборудования, пуско-наладка. Гарантия до 5 лет. Краснодар и Краснодарский край.",
+    "Полный цикл строительства бассейна: проектирование, земляные работы, устройство чаши, монтаж оборудования, пуско-наладка. Гарантия на наш монтаж от 1 до 2 лет по договору. Краснодар и Краснодарский край.",
   keywords: [
     "строительство бассейнов Краснодар",
     "бассейн под ключ",
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Строительство бассейнов под ключ в Краснодаре",
     description:
-      "Полный цикл: от проекта до пуско-наладки. Гарантия до 5 лет. Точные расчёты, своя бригада.",
+      "Полный цикл: от проекта до пуско-наладки. Гарантия на наш монтаж от 1 до 2 лет по договору. Точные расчёты, своя бригада.",
     url,
     type: "website",
     siteName: "Глубина",
@@ -108,8 +109,7 @@ export default function StroitelstvoPage() {
           <h1 className="service-hero-title">{serviceName}</h1>
           <p className="service-hero-subtitle">{serviceDescription}</p>
           <div className="service-hero-buttons">
-            <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
-            <a href="#stages" className="btn-secondary">Этапы работ</a>
+            <ContactActions />
           </div>
         </div>
         <CookieNotice />
@@ -184,26 +184,14 @@ export default function StroitelstvoPage() {
           </div>
           <div className="price-cta">
             <p>Точный расчёт — после выезда на участок. Смета по пунктам, без скрытых статей.</p>
-            <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
-            <Link href="/calculator/" className="btn-secondary">Прикинуть бюджет онлайн</Link>
+            <Link href="/#form" className="btn-primary">Оставить заявку</Link>
+            <Link href="/calculator/" className="btn-secondary">Калькулятор</Link>
           </div>
         </div>
       </section>
 
       {/* ===== CTA ===== */}
-      <section className="service-cta">
-        <div className="service-cta-inner">
-          <h2>Готовы обсудить проект?</h2>
-          <p>
-            Оставьте заявку — ответим в течение рабочего дня. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.
-          </p>
-          <p>{serviceAreaText}.</p>
-          <div className="service-cta-buttons">
-            <Link href="/#contacts" className="btn-primary">Оставить заявку</Link>
-            <a href="tel:+79189332053" className="btn-secondary">+7 (918) 933-20-53</a>
-          </div>
-        </div>
-      </section>
+      <ServiceContact question="Обсудим строительство на вашем участке?" />
 
       {/* ===== FOOTER ===== */}
       <ServiceStructuredData name={serviceName} description={serviceDescription} url={url} />

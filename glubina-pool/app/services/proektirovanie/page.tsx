@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
-import { serviceAreaText } from "../../lib/service-area";
+import ServiceContact from "../ServiceContact";
+import ContactActions from "../../components/ContactActions";
 import ServiceStructuredData from "../ServiceStructuredData";
 
 const serviceName = "Проектирование и дизайн бассейна";
 const serviceDescription =
-  "От идеи до рабочей документации. 3D-визуализация, планировка чаши, подбор материалов. Вы видите будущий бассейн до начала работ.";
+  "Подберём технические решения под ваш бюджет. На 3D-визуализации покажем, как бассейн впишется в участок, до начала работ.";
 const url = "https://glubina-pool.ru/services/proektirovanie/";
 
 export const metadata: Metadata = {
@@ -102,8 +103,7 @@ export default function ProektirovaniePage() {
           <h1 className="service-hero-title">{serviceName}</h1>
           <p className="service-hero-subtitle">{serviceDescription}</p>
           <div className="service-hero-buttons">
-            <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
-            <a href="#stages" className="btn-secondary">Этапы работ</a>
+            <ContactActions />
           </div>
         </div>
         <CookieNotice />
@@ -173,30 +173,18 @@ export default function ProektirovaniePage() {
             </div>
             <div className="price-factor">
               <h3>Авторский надзор</h3>
-              <p>Включён в проект или оплачивается отдельно за каждый выезд.</p>
+              <p>Авторский надзор включён в проект или оплачивается отдельно за каждый выезд для контроля работ.</p>
             </div>
           </div>
           <div className="price-cta">
             <p>Точный расчёт — после обсуждения задачи. Смета по пунктам, без скрытых статей.</p>
-            <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
+            <Link href="/#form" className="btn-primary">Оставить заявку</Link>
           </div>
         </div>
       </section>
 
       {/* ===== CTA ===== */}
-      <section className="service-cta">
-        <div className="service-cta-inner">
-          <h2>Готовы обсудить проект?</h2>
-          <p>
-            Оставьте заявку — ответим в течение рабочего дня. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.
-          </p>
-          <p>{serviceAreaText}.</p>
-          <div className="service-cta-buttons">
-            <Link href="/#contacts" className="btn-primary">Оставить заявку</Link>
-            <a href="tel:+79189332053" className="btn-secondary">+7 (918) 933-20-53</a>
-          </div>
-        </div>
-      </section>
+      <ServiceContact question="Подберём форму и размер чаши?" />
 
       {/* ===== FOOTER ===== */}
       <ServiceStructuredData name={serviceName} description={serviceDescription} url={url} />

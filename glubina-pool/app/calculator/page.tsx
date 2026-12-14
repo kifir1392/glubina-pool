@@ -1,5 +1,7 @@
 "use client";
 
+import { installationOffer } from "../lib/promotion.mjs";
+import ContactActions from "../components/ContactActions";
 import CookieNotice from "../components/CookieNotice";
 import { attribution, trackGoal } from "../lib/analytics";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -109,8 +111,11 @@ export default function CalculatorPage() {
           <h1 className="service-hero-title">Стоимость бассейна под ключ</h1>
           <p className="service-hero-subtitle">
             Укажите размер и опции — покажем примерную стоимость под ключ: чаша, стройка,
-            оборудование, закладные и монтаж. Зимняя акция: −20% на монтажные работы.
+            оборудование, закладные и монтаж.{installationOffer.label && ` ${installationOffer.label}.`}
           </p>
+          <div className="service-hero-buttons">
+            <ContactActions form="#calc-form" />
+          </div>
         </div>
         <CookieNotice />
       </main>
@@ -206,9 +211,11 @@ export default function CalculatorPage() {
                 <div className="calc-price">
                   ≈ {money(totalRounded)} <span className="calc-currency">₽</span>
                 </div>
-                <div className="calc-promo">
-                  Зимняя акция: −20% на монтажные работы · выгода {money(discount)} ₽
-                </div>
+                {discount > 0 && (
+                  <div className="calc-promo">
+                    {installationOffer.label} · выгода {money(discount)} ₽
+                  </div>
+                )}
                 <div className="calc-result-row">
                   <span>Чаша бассейна</span>
                   <strong>{money(size.bowl)} ₽</strong>
@@ -222,7 +229,7 @@ export default function CalculatorPage() {
                   <strong>{money(equipTotal)} ₽</strong>
                 </div>
                 <div className="calc-result-row">
-                  <span>Монтажные работы (−20%)</span>
+                  <span>Монтажные работы{installationOffer.lineSuffix}</span>
                   <strong>{money(installTotal)} ₽</strong>
                 </div>
                 <div className="calc-result-row">
@@ -231,13 +238,12 @@ export default function CalculatorPage() {
                 </div>
                 <p className="calc-disclaimer">
                   Расчёт под ключ: чаша, стройка, оборудование, закладные, монтаж и пуско-наладка.
-                  Это предварительный ориентир (±10–15%), не оферта. Финальная смета — после
-                  бесплатного выезда инженера по Краснодару: грунты, подъезд техники и логистика
-                  могут изменить цену.
+                  Это предварительный ориентир (±10–15%), не оферта. Грунт, подъезд техники и логистика
+                  могут изменить цену. Выезд по Краснодару бесплатный. Стоимость выезда по краю согласуем индивидуально.
                 </p>
               </div>
 
-              <form
+              <form id="calc-form"
                 className="contact-form ym-hide-content ym-disable-submit ym-disable-clickmap ym-disable-keys calc-form"
                 onSubmit={onSubmit}
                 onInput={(event) => {
@@ -313,7 +319,7 @@ export default function CalculatorPage() {
                 {fieldErrors.consent && <span className="field-error" role="alert">{fieldErrors.consent}</span>}
                 {fieldErrors.message && <span className="field-error" role="alert">{fieldErrors.message}</span>}
                 <button type="submit" className="form-submit" disabled={submitState === "sending"}>
-                  {submitState === "sending" ? "Отправка…" : "Получить точную смету"}
+                  {submitState === "sending" ? "Отправка…" : "Оставить заявку"}
                 </button>
                 {submitState === "success" && (
                   <div className="form-status success" role="status">
@@ -331,11 +337,15 @@ export default function CalculatorPage() {
 
       <section className="service-cta">
         <div className="service-cta-inner">
-          <h2>Хотите обсудить проект голосом?</h2>
-          <p>Позвоните или напишите в мессенджер — инженер ответит на вопросы по участку и бюджету.</p>
+          <h2>Пока не определились с размером?</h2>
+          <p>На бесплатной консультации обсудим участок и бюджет. Заявку можно оставить без расчёта.</p>
           <div className="service-cta-buttons">
-            <a href="tel:+79189332053" className="btn-primary">+7 (918) 933-20-53</a>
-            <Link href="/#contacts" className="btn-secondary">Форма на сайте</Link>
+            <ContactActions />
+          </div>
+          <div className="service-links related-links">
+            <Link className="service-link" href="/services/stroitelstvo/">Строительство под ключ</Link>
+            <Link className="service-link" href="/#portfolio">Примеры работ</Link>
+            <a className="service-link" href="tel:+79189332053">+7 (918) 933-20-53</a>
           </div>
         </div>
       </section>

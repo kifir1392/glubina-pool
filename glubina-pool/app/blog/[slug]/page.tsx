@@ -1,3 +1,4 @@
+import ContactActions from "../../components/ContactActions";
 import CookieNotice from "../../components/CookieNotice";
 import { serializeJsonLd } from "../../lib/json-ld";
 import type { Metadata } from "next";
@@ -8,6 +9,13 @@ import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
 import { ARTICLES } from "../articles";
 import { businessId } from "../../lib/service-area";
+
+const topics = {
+  stroitelstvo: { question: "Какую чашу выбрать для участка?", label: "Строительство бассейна под ключ" },
+  proektirovanie: { question: "Что учесть до начала стройки?", label: "Проектирование бассейна" },
+  servis: { question: "Как организовать уход за бассейном?", label: "Сервис и обслуживание" },
+  "inzhenernye-sistemy": { question: "Как настроить автоматику бассейна?", label: "Инженерные системы" },
+};
 
 const breadcrumbs = [
   { name: "Главная", href: "/" },
@@ -63,6 +71,7 @@ export default async function ArticlePage({ params }: Props) {
   const article = ARTICLES.find((a) => a.slug === slug);
   if (!article) notFound();
 
+  const topic = topics[article.service];
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -141,14 +150,16 @@ export default async function ArticlePage({ params }: Props) {
 
       <section className="service-cta">
         <div className="service-cta-inner">
-          <h2>Планируете бассейн?</h2>
-          <p>
-            Прикиньте бюджет в калькуляторе или оставьте заявку — инженер разберёт
-            ваш участок и предложит решение. Выезд для оценки по Краснодару — бесплатно.
-          </p>
+          <h2>{topic.question}</h2>
+          <p>Расскажите о своей задаче. На бесплатной консультации разберём варианты и подберём решение под ваш бюджет.</p>
           <div className="service-cta-buttons">
-            <Link href="/calculator/" className="btn-primary">Рассчитать стоимость</Link>
-            <Link href="/#contacts" className="btn-secondary">Обсудить проект</Link>
+            <ContactActions />
+          </div>
+          <div className="service-links related-links">
+            <Link className="service-link" href={`/services/${article.service}/`}>{topic.label}</Link>
+            {(article.service === "stroitelstvo" || article.service === "proektirovanie") && (
+              <Link className="service-link" href="/calculator/">Рассчитать стоимость</Link>
+            )}
           </div>
         </div>
       </section>

@@ -1,3 +1,4 @@
+import ContactActions from "../components/ContactActions";
 import CookieNotice from "../components/CookieNotice";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -57,8 +58,7 @@ export default function BlogPage() {
           <span className="section-label">Блог</span>
           <h1 className="service-hero-title">Статьи о бассейнах</h1>
           <p className="service-hero-subtitle">
-            Разбираем выбор чаши, уход, химию и ошибки при заказе — на опыте
-            12 лет работы с бассейнами в Краснодарском крае.
+            Разбираем на примерах, как выбрать чашу, ухаживать за водой и избежать ошибок при заказе.
           </p>
         </div>
         <CookieNotice />
@@ -87,14 +87,14 @@ export default function BlogPage() {
 
       <section className="service-cta">
         <div className="service-cta-inner">
-          <h2>Остались вопросы по вашему участку?</h2>
-          <p>
-            Оставьте заявку — инженер разберёт вашу задачу и предложит решение.
-            Выезд для оценки по Краснодару — бесплатно.
-          </p>
+          <h2>Остались вопросы о бассейне?</h2>
+          <p>Расскажите о своей задаче. На бесплатной консультации разберём варианты и подберём решение под ваш бюджет.</p>
           <div className="service-cta-buttons">
-            <Link href="/#contacts" className="btn-primary">Обсудить проект</Link>
-            <Link href="/calculator/" className="btn-secondary">Рассчитать стоимость</Link>
+            <ContactActions />
+          </div>
+          <div className="service-links related-links">
+            <Link className="service-link" href="/#services">Услуги</Link>
+            <Link className="service-link" href="/calculator/">Рассчитать стоимость</Link>
           </div>
         </div>
       </section>

@@ -1,3 +1,4 @@
+import { installationOffer } from "./promotion.mjs";
 // Общие помощники форм заявки.
 
 export type LeadFieldErrors = { phone?: string; consent?: string; name?: string; message?: string };
@@ -40,7 +41,7 @@ export function formatCalculatorLead({ length, width, area, heat, disinfection, 
     `подогрев: ${heat ? "да" : "нет"}, ` +
     `автоматическое обеззараживание: ${disinfection ? "да" : "нет"}, ` +
     `автоматическая промывка фильтра: ${autoBw ? "да" : "нет"}. ` +
-    `Ориентир под ключ: ≈ ${totalRounded.toLocaleString("ru-RU")} ₽ (скидка −20% на монтаж учтена).`;
+    `Ориентир под ключ: ≈ ${totalRounded.toLocaleString("ru-RU")} ₽${installationOffer.leadSuffix}.`;
 }
 
 // Маска телефона: всегда +7, клиент вводит только 10 цифр (8 заменяется на 7)

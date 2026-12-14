@@ -8,6 +8,7 @@ export type ArticleSection = {
 
 export type Article = {
   slug: string;
+  service: "stroitelstvo" | "proektirovanie" | "servis" | "inzhenernye-sistemy";
   title: string;
   metaTitle: string;
   description: string;
@@ -21,6 +22,7 @@ export type Article = {
 export const ARTICLES: Article[] = [
   {
     slug: "betonnyj-ili-kompozitnyj-bassejn",
+    service: "stroitelstvo",
     title: "Бетонный или композитный бассейн: что выбрать для участка на юге",
     metaTitle: "Бетонный или композитный бассейн — что выбрать | Глубина",
     description:
@@ -95,6 +97,7 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "skolko-stoit-obsluzhivanie-bassejna-v-god",
+    service: "servis",
     title: "Сколько стоит обслуживание бассейна в год и из чего складывается цена",
     metaTitle: "Сколько стоит обслуживание бассейна в год — Глубина",
     description:
@@ -167,6 +170,7 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "10-oshibok-pri-zakaze-bassejna",
+    service: "proektirovanie",
     title: "10 ошибок при заказе бассейна, которые стоят денег и нервов",
     metaTitle: "10 ошибок при заказе бассейна — как не переплатить | Глубина",
     description:
@@ -180,7 +184,7 @@ export const ARTICLES: Article[] = [
     ],
     readMinutes: 8,
     intro:
-      "За 12 лет мы видели десятки чужих строек — и переделывали часть из них. Почти все дорогие проблемы закладываются не на стройке, а на этапе заказа: в смете, проекте и договоре. Вот десять ошибок, которые встречаются чаще всего, и как их избежать.",
+      "Многие ошибки, которые дорого исправлять на стройке, возникают ещё на этапе заказа — в смете, проекте и договоре. Вот десять ошибок, которые встречаются чаще всего, и как их избежать.",
     sections: [
       {
         heading: "1. Начать без геологии участка",
@@ -239,7 +243,7 @@ export const ARTICLES: Article[] = [
       {
         heading: "10. Работать без договора и гарантийных обязательств",
         paragraphs: [
-          "Устные обещания «сделаем на совесть» не работают. В договоре должны быть: состав работ по смете, сроки этапов, порядок приёмки скрытых работ, гарантия с конкретным сроком и условиями. Гарантия до 5 лет имеет смысл только тогда, когда она написана.",
+          "Устные обещания «сделаем на совесть» не работают. В договоре должны быть: состав работ по смете, сроки этапов, порядок приёмки скрытых работ, гарантия с конкретным сроком и условиями. Уточните отдельно сроки гарантии производителя на оборудование и гарантии подрядчика на монтаж.",
         ],
       },
       {
@@ -260,6 +264,7 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "uhod-za-bassejnom-reglament-na-sezon",
+    service: "servis",
     title: "Уход за бассейном: простой регламент на сезон",
     metaTitle: "Уход за бассейном — регламент обслуживания на сезон | Глубина",
     description:
@@ -340,6 +345,7 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "himiya-dlya-bassejna-prosto-o-slozhnom",
+    service: "servis",
     title: "Химия для бассейна: просто о сложном",
     metaTitle: "Химия для бассейна — что нужно знать владельцу | Глубина",
     description:
@@ -428,6 +434,7 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "pochemu-my-ne-rekomenduem-polipropilenovyj-bassejn",
+    service: "stroitelstvo",
     title: "Почему мы не рекомендуем полипропиленовый бассейн",
     metaTitle: "Почему мы не рекомендуем полипропиленовый бассейн | Глубина",
     description:
@@ -500,6 +507,7 @@ export const ARTICLES: Article[] = [
   },
   {
     slug: "kalibrovka-elektrodov-ph-redox",
+    service: "inzhenernye-sistemy",
     title: "Калибровка электродов pH и Redox станции дозирования бассейна",
     metaTitle: "Калибровка электродов pH и Redox станции дозирования: инструкция | Глубина",
     description:

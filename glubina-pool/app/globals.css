@@ -1236,7 +1236,7 @@ a {
   margin: 0 0 24px;
 }
 .price-cta .btn-primary,
-.price-cta .btn-secondary { margin: 0 6px 8px; }
+.price-cta .btn-secondary { display: inline-block; margin: 0 6px 8px; }
 
 .service-cta {
   padding: 80px 20px;
@@ -1296,7 +1296,7 @@ html {
 }
 
 /* якоря не прячутся под фиксированную шапку */
-section[id] {
+section[id], .contact-form[id], #messengers {
   scroll-margin-top: 84px;
 }
 
@@ -2011,6 +2011,7 @@ body::after {
   flex-wrap: wrap;
 }
 .service-cta-buttons .btn-secondary { color: #ffffff; }
+.related-links { justify-content: center; margin-top: 1.5rem; }
 
 /* Подвал: 4 колонки, ссылка на политику */
 @media (min-width: 768px) {

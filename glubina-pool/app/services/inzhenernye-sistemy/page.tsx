@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
-import { serviceAreaText } from "../../lib/service-area";
+import ServiceContact from "../ServiceContact";
+import ContactActions from "../../components/ContactActions";
 import ServiceStructuredData from "../ServiceStructuredData";
 
 const serviceName = "Инженерные системы бассейна";
 const serviceDescription =
-  "Гидравлические расчёты, подбор оборудования, монтаж и пуско-наладка. Точные схемы обвязки, не «на глаз». Работаем с Emaux, Hayward, Kripsol, AquaViva.";
+  "Рассчитаем гидравлику, подберём и смонтируем оборудование с учётом вашего бюджета. При покупке у нас подбор бесплатный. Гарантия на оборудование — до 5 лет по условиям производителя.";
 const url = "https://glubina-pool.ru/services/inzhenernye-sistemy/";
 
 export const metadata: Metadata = {
@@ -104,8 +105,7 @@ export default function InzhenernyeSistemyPage() {
           <h1 className="service-hero-title">{serviceName}</h1>
           <p className="service-hero-subtitle">{serviceDescription}</p>
           <div className="service-hero-buttons">
-            <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
-            <a href="#stages" className="btn-secondary">Этапы работ</a>
+            <ContactActions />
           </div>
         </div>
         <CookieNotice />
@@ -180,25 +180,13 @@ export default function InzhenernyeSistemyPage() {
           </div>
           <div className="price-cta">
             <p>Точный расчёт — после обсуждения задачи. Смета по пунктам, без скрытых статей.</p>
-            <Link href="/#contacts" className="btn-primary">Получить расчёт</Link>
+            <Link href="/#form" className="btn-primary">Оставить заявку</Link>
           </div>
         </div>
       </section>
 
       {/* ===== CTA ===== */}
-      <section className="service-cta">
-        <div className="service-cta-inner">
-          <h2>Готовы обсудить проект?</h2>
-          <p>
-            Оставьте заявку — ответим в течение рабочего дня. Выезд инженера для оценки по Краснодару — бесплатно, за пределами города — по согласованию.
-          </p>
-          <p>{serviceAreaText}.</p>
-          <div className="service-cta-buttons">
-            <Link href="/#contacts" className="btn-primary">Оставить заявку</Link>
-            <a href="tel:+79189332053" className="btn-secondary">+7 (918) 933-20-53</a>
-          </div>
-        </div>
-      </section>
+      <ServiceContact question="Нужна помощь с выбором оборудования?" />
 
       {/* ===== FOOTER ===== */}
       <ServiceStructuredData name={serviceName} description={serviceDescription} url={url} />
