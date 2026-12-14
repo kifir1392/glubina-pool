@@ -10,7 +10,7 @@ import tempfile
 import time
 from urllib.parse import urlencode
 
-from release import Publisher, build, digest
+from release import Publisher, ReleaseError, build, digest, inventory
 
 ORIGIN = "apache"
 CANARY = "240002:" + "Lab_secret_fixture_" * 2
@@ -98,6 +98,60 @@ def verify_archive_policy(publisher, release):
             archive.unlink()
 
 
+def verify_recovery(publisher, original, valid):
+    public = publisher.public(original)
+    for name in ("robots.txt", "sitemap.xml", "campaigns.json", "privacy/index.html"):
+        assert request("/" + name.removesuffix("index.html")) == (200, (public / name).read_bytes()), name
+    assert request("/calculator/index.html")[0] == 301
+    assert request("/404.html")[0] == 404
+    fixture(valid, '{"ok":true}', mail_fail=True)
+    key = "12345678-1234-4234-8234-123456789abc"
+    post("Recovery", 200, request_id=key)
+    before = inventory(Path("/fixtures"))
+    assert any(name.startswith("logs/receipts-") for name in before)
+
+    with tempfile.TemporaryDirectory() as work, publisher.locked():
+        root = Path(work)
+        export = root / "export"
+        (export / "calculator").mkdir(parents=True)
+        (export / "_next/static").mkdir(parents=True)
+        asset = "_next/static/recovery.js"
+        (export / asset).write_text("/* recovery */")
+        (export / "index.html").write_text(f'<script src="/{asset}"></script>')
+        (export / "calculator/index.html").write_text("calculator")
+        (export / "404.html").write_text("missing")
+        handler = root / "send-form.php"
+        source = (public / handler.name).read_bytes()
+        for label in ("broken", "healthy"):
+            # Candidate uses HTTP. Fail only on the active HTTPS virtual host.
+            fault = b"<?php if ($_SERVER['SERVER_PORT'] == 8443) { http_response_code(500); exit; } ?>"
+            handler.write_bytes(fault + source if label == "broken" else source)
+            archive = root / (label + ".tar.gz")
+            job = build(export, handler, "abcdef0", archive)
+            target = job["release"]
+            with archive.open("rb") as stream:
+                publisher.receive(label, stream)
+            publisher.verify_archive(label, target, job["sha256"])
+            if label == "broken":
+                try:
+                    publisher.activate(target)
+                except ReleaseError as error:
+                    assert "HTTP probe returned 500" in str(error)
+                else:
+                    raise AssertionError("PHP failure was missed")
+                operation = json.loads(publisher.journal.read_text())
+                assert operation["target"] == target and operation["status"] == "restored"
+            else:
+                publisher.activate(target)
+                post("Recovery", 200, request_id=key)
+                publisher.activate(original, rollback=True)
+            assert publisher.active() == original
+            assert request("/" + asset) == (200, (export / asset).read_bytes())
+            post("Recovery", 200, request_id=key)
+            assert inventory(Path("/fixtures")) == before
+    print("Release files, PHP 500 recovery, rollback, private state and retry passed")
+
+
 def main():
     publisher = Publisher()
     release = publisher.active()
@@ -146,6 +200,7 @@ def main():
         assert journal.read_text() == raw
     finally:
         logs.chmod(0o700)
+    verify_recovery(publisher, release, valid)
     print("PHP channels, private mounts, sanitized journal and HTTP denials passed")
 
 
