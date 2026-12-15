@@ -1,2 +1,4 @@
 /PROJECT_DOCS.md
 /.PROJECT_DOCS.*.tmp
+
+__pycache__/

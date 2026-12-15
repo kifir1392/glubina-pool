@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 
-const origin = "https://127.0.0.1:4443";
+const origin = "https://127.0.0.1:" + (process.env.LAB_INTERNAL ? "8443" : "4443");
 const browser = await chromium.launch({
   args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
 });
 try {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, serviceWorkers: "block" });
+  const context = await browser.newContext({ serviceWorkers: "block" });
   const external = [];
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
-    if (url.origin === origin) return route.continue();
+    if (url.origin === origin) return route.fetch({ maxRedirects: 0 }).then(response => route.fulfill({ response }));
     external.push(url.origin);
     return route.abort("blockedbyclient");
   });

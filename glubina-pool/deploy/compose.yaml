@@ -1,6 +1,7 @@
 name: glubina-release-lab
 services:
   apache:
+    command: ["sh", "-ec", "cp conf/lab.crt /trust/lab.crt && exec httpd-foreground"]
     build:
       context: .
       dockerfile: Apache.Dockerfile
@@ -9,6 +10,7 @@ services:
       - "127.0.0.1:4443:8443"
     volumes:
       - site:/site:ro
+      - trust:/trust
     networks: [lab, ingress]
   php:
     image: php:8.3.37-fpm
@@ -31,15 +33,35 @@ services:
     profiles: [tools]
     volumes:
       - site:/site
+      - trust:/trust:ro
       - ./release.py:/tools/release.py:ro
+      - ./delivery_guard.py:/tools/delivery_guard.py:ro
+      - ./static_bundle.py:/tools/static_bundle.py:ro
+      - ./deliver_production.py:/tools/deliver_production.py:ro
       - ./test_release.py:/tools/test_release.py:ro
     networks: [lab]
     entrypoint: ["python3", "/tools/release.py"]
+  stager:
+    image: glubina-release-lab-publisher:latest
+    profiles: [staging]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - staging:/staging
+      - ./release.py:/tools/release.py:ro
+      - ./delivery_guard.py:/tools/delivery_guard.py:ro
+      - ./static_bundle.py:/tools/static_bundle.py:ro
+      - ./deliver_staging.py:/tools/deliver_staging.py:ro
+    entrypoint: ["python3", "-B", "/tools/deliver_staging.py"]
 networks:
   ingress: {}
   lab:
     internal: true
 volumes:
+  trust:
   site:
+  staging:
   config:
   logs:

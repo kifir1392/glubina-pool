@@ -29,13 +29,34 @@ function leadFailure(int $status, string $message): never {
 
 function sharedDirectory(): ?string {
     $configured = getenv('GLUBINA_SHARED');
-    if (!$configured || $configured[0] !== '/') {
+    if ($configured === false) {
+        $configured = $_SERVER['GLUBINA_SHARED'] ?? null;
+    }
+    if ($configured === null && basename(__DIR__) === 'public' &&
+        preg_match('/^[a-f0-9]{7,40}-[a-f0-9]{64}$/D', basename(dirname(__DIR__))) &&
+        basename(dirname(__DIR__, 2)) === 'releases' && basename(dirname(__DIR__, 3)) === 'glubina-prod') {
+        $configured = dirname(__DIR__, 4) . '/glubina-shared';
+    }
+    if (!is_string($configured) || !$configured || $configured[0] !== '/') {
         return null;
     }
     $shared = @realpath($configured);
+    $permissions = $shared ? @fileperms($shared) : false;
+    $managed = basename(dirname(__DIR__, 3)) === 'glubina-prod';
+    if ($shared !== $configured || !is_dir($shared) || $permissions === false ||
+        ($permissions & ($managed ? 0077 : 0022)) !== 0) {
+        return null;
+    }
     $releaseTree = basename(dirname(__DIR__, 2)) === 'releases' ? dirname(__DIR__, 3) : __DIR__;
-    $documentRoot = @realpath($_SERVER['DOCUMENT_ROOT'] ?? __DIR__) ?: __DIR__;
-    foreach ([$releaseTree, $documentRoot] as $protected) {
+    $documentRoot = @realpath(($_SERVER['DOCUMENT_ROOT'] ?? '') ?: __DIR__);
+    if (!$documentRoot) {
+        return null;
+    }
+    $roots = [$releaseTree, $documentRoot];
+    if ($managed) {
+        $roots[] = dirname(__DIR__, 4) . '/www';
+    }
+    foreach ($roots as $protected) {
         if (!$shared || str_starts_with($shared . '/', $protected . '/') ||
             str_starts_with($protected . '/', rtrim($shared, '/') . '/')) {
             return null;

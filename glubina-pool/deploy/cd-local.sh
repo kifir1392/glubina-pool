@@ -5,13 +5,15 @@ fail() { printf '%s\n' "$1" >&2; exit 1; }
 
 operation=${1:-}
 release=${2:-}
+digest=
 case "$operation" in
+    init) [[ $# == 1 ]] || fail 'Usage: cd-local.sh init' ;;
     publish) [[ $# == 4 ]] || fail 'Usage: cd-local.sh publish RELEASE_ID CI_SHA256 ARCHIVE' ;;
     rollback) [[ $# == 2 ]] || fail 'Usage: cd-local.sh rollback RELEASE_ID' ;;
-    *) fail 'Choose publish or rollback.' ;;
+    *) fail 'Choose init, publish or rollback.' ;;
 esac
 [[ -t 0 ]] || fail 'Interactive operator approval is required.'
-[[ $release =~ ^[0-9a-f]{7,40}-[0-9a-f]{64}$ ]] || fail 'Invalid release ID.'
+[[ $operation == init || $release =~ ^[0-9a-f]{7,40}-[0-9a-f]{64}$ ]] || fail 'Invalid release ID.'
 
 if [[ $operation == publish ]]; then
     digest=$3
@@ -26,17 +28,17 @@ printf 'Target: local Docker lab glubina-release-lab\nOperation: %s\nRelease: %s
 if [[ $operation == publish ]]; then
     printf 'CI SHA-256: %s\n' "$digest"
 fi
-printf 'Confirm by typing "%s %s": ' "$operation" "$release"
+confirmation="$operation glubina-pool.ru${release:+ $release}${digest:+ $digest}"
+printf 'Confirm by typing "%s": ' "$confirmation"
 IFS= read -r approval
-[[ $approval == "$operation $release" ]] || fail 'Approval did not match. No operation started.'
+[[ $approval == "$confirmation" ]] || fail 'Approval did not match. No operation started.'
 
 directory=$(cd -- "$(dirname -- "$0")" && pwd)
 compose=(env -u DOCKER_CONTEXT -u DOCKER_HOST docker --host unix:///var/run/docker.sock compose
     --env-file /dev/null -p glubina-release-lab -f "$directory/compose.yaml")
+delivery=("${compose[@]}" run --no-deps --rm -T --pull never --entrypoint python3 publisher -B /tools/deliver_production.py)
 if [[ $operation == publish ]]; then
-    attempt="ci-$(date +%s)-$(cat /proc/sys/kernel/random/uuid)"
-    "${compose[@]}" run --rm -T --pull never publisher receive "$attempt" < "$archive"
-    "${compose[@]}" run --rm -T --pull never publisher publish "$attempt" "$release" "$digest"
+    "${delivery[@]}" publish "$release" "$digest" < "$archive"
 else
-    "${compose[@]}" run --rm -T --pull never publisher rollback "$release"
+    "${delivery[@]}" "$@"
 fi

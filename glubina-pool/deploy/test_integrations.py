@@ -18,7 +18,7 @@ CANARY = "240002:" + "Lab_secret_fixture_" * 2
 
 def request(path, fields=None):
     connection = http.client.HTTPSConnection(ORIGIN, 8443, timeout=5,
-                                              context=ssl._create_unverified_context())
+                                              context=ssl.create_default_context(cafile="/trust/lab.crt"))
     try:
         connection.request("POST" if fields else "GET", path,
                            urlencode(fields) if fields else None,
@@ -106,8 +106,18 @@ def verify_recovery(publisher, original, valid):
     assert request("/404.html")[0] == 404
     fixture(valid, '{"ok":true}', mail_fail=True)
     key = "12345678-1234-4234-8234-123456789abc"
-    post("Recovery", 200, request_id=key)
+    # Discard the response body after acceptance, as on a client disconnect.
+    conn = http.client.HTTPSConnection(ORIGIN, 8443, timeout=5,
+                                       context=ssl.create_default_context(cafile="/trust/lab.crt"))
+    conn.request("POST", "/send-form.php", urlencode({
+        "name": "Recovery", "phone": "+7 (000) 000-00-00", "consent": "1",
+        "ts": str(int(time.time() * 1000) - 3000), "request_id": key,
+    }), {"Content-Type": "application/x-www-form-urlencoded"})
+    assert conn.getresponse().status == 200
+    conn.close()
     before = inventory(Path("/fixtures"))
+    post("Recovery", 200, request_id=key)
+    assert inventory(Path("/fixtures")) == before
     assert any(name.startswith("logs/receipts-") for name in before)
 
     with tempfile.TemporaryDirectory() as work, publisher.locked():

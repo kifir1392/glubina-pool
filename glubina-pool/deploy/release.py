@@ -1,7 +1,6 @@
 """Build and activate static releases on an isolated Linux target."""
 import argparse
 import contextlib
-import fcntl
 import gzip
 import hashlib
 import http.client
@@ -58,6 +57,32 @@ def public_path(path):
             and path.suffix.lower() not in PRIVATE_SUFFIXES
             and (path.as_posix() == "send-form.php" or
                  not re.fullmatch(r"\.php[0-9]*", path.suffix.lower())))
+
+
+def archive_path(member, files):
+    name = member.name
+    path = PurePosixPath(name)
+    require(member.isfile() and path.as_posix() == name and not path.is_absolute()
+            and ".." not in path.parts and "\\" not in name
+            and all(part and not part.startswith(".") and
+                    not any(ord(char) < 32 or ord(char) == 127 for char in part)
+                    for part in path.parts)
+            and (name == "manifest.json" or
+                 (len(path.parts) > 1 and path.parts[0] == "public"))
+            and name not in files, "unsupported or duplicate archive entry")
+    require(name == "manifest.json" or public_path(PurePosixPath(*path.parts[1:])),
+            "archive contains a private or executable path")
+    return path
+
+
+def verify_manifest(manifest, release, actual):
+    require(release.endswith("-" + hashlib.sha256(manifest).hexdigest()),
+            "manifest does not match release ID")
+    canonical = json.dumps(actual, sort_keys=True, separators=(",", ":")).encode()
+    require(manifest == canonical and REQUIRED <= actual.keys()
+            and "release-id.txt" not in actual
+            and any(name.startswith(STATIC) for name in actual),
+            "manifest, required files or static assets mismatch")
 
 
 def reject_secret_markers(path):
@@ -129,6 +154,9 @@ def atomic_json(path, data):
 
 
 class Publisher:
+    php = "php"
+    hosted = False
+
     def __init__(self, root=SITE):
         self.root = root
         self.state = root / "state"
@@ -141,11 +169,16 @@ class Publisher:
         self.releases.mkdir(exist_ok=True)
         self.assets.mkdir(exist_ok=True)
         self.incoming.mkdir(mode=0o770, exist_ok=True)
+        if self.hosted:
+            self.incoming.chmod(0o700)
+            return
         os.chown(self.incoming, 0, UPLOADER)
         self.incoming.chmod(0o770)
 
     @contextlib.contextmanager
     def locked(self):
+        import fcntl
+
         with (self.state / "lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             yield
@@ -168,6 +201,8 @@ class Publisher:
 
     @contextlib.contextmanager
     def attempt_fd(self, attempt, exclusive=False):
+        import fcntl
+
         require(ATTEMPT.fullmatch(attempt), "invalid attempt")
         fd = os.open(self.incoming / attempt, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         try:
@@ -231,11 +266,14 @@ class Publisher:
             os.replace(temporary, path)
         sync_dir(self.root)
 
+    def write_managed(self, public, release):
+        (public / "release-id.txt").write_text(release + "\n")
+
     def verify_archive(self, attempt, release, expected):
         self.public(release)
         require(ATTEMPT.fullmatch(attempt) and re.fullmatch(r"[0-9a-f]{64}", expected),
                 "invalid attempt or archive digest")
-        with tempfile.TemporaryDirectory(dir=self.state) as work:
+        with tempfile.TemporaryDirectory(dir=self.state, prefix="extract-") as work:
             snapshot = Path(work) / "archive"
             self.snapshot(attempt, snapshot)
             require(digest(snapshot) == expected, "archive SHA-256 mismatch")
@@ -253,18 +291,8 @@ class Publisher:
                 remaining_bytes = available.f_bavail * available.f_frsize - 8 * 1024**2
                 remaining_inodes = available.f_favail - 32
                 for member in archive:
+                    path = archive_path(member, files)
                     name = member.name
-                    path = PurePosixPath(name)
-                    require(member.isfile() and path.as_posix() == name and not path.is_absolute()
-                            and ".." not in path.parts and "\\" not in name
-                            and all(part and not part.startswith(".") and
-                                    not any(ord(char) < 32 or ord(char) == 127 for char in part)
-                                    for part in path.parts)
-                            and (name == "manifest.json" or
-                                 (len(path.parts) > 1 and path.parts[0] == "public"))
-                            and name not in files, "unsupported or duplicate archive entry")
-                    require(name == "manifest.json" or public_path(PurePosixPath(*path.parts[1:])),
-                            "archive contains a private or executable path")
                     files.add(name)
                     remaining_bytes -= 2 * (member.size + available.f_frsize)
                     remaining_inodes -= 2 * len(path.parts)
@@ -279,18 +307,11 @@ class Publisher:
                     if name != "manifest.json":
                         reject_secret_markers(destination)
             manifest = (candidate / "manifest.json").read_bytes()
-            require(release.endswith("-" + hashlib.sha256(manifest).hexdigest()),
-                    "manifest does not match release ID")
-            actual = inventory(public)
-            canonical = json.dumps(actual, sort_keys=True, separators=(",", ":")).encode()
-            require(manifest == canonical and REQUIRED <= actual.keys()
-                    and "release-id.txt" not in actual
-                    and any(name.startswith(STATIC) for name in actual),
-                    "manifest, required files or static assets mismatch")
-            lint = subprocess.run(["php", "-l", str(public / "send-form.php")],
+            verify_manifest(manifest, release, inventory(public))
+            lint = subprocess.run([self.php, "-l", str(public / "send-form.php")],
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             require(lint.returncode == 0, "PHP handler syntax check failed")
-            (public / "release-id.txt").write_text(release + "\n")
+            self.write_managed(public, release)
             for directory, _, filenames in os.walk(candidate, topdown=False):
                 for name in filenames:
                     path = Path(directory) / name
@@ -302,7 +323,12 @@ class Publisher:
             # Reserve the ID before moving the validated directory. The same bytes
             # can finish an interrupted installation; a different archive cannot.
             atomic_json(record, expected)
+            # Moving a directory across parents updates .. and needs write access.
+            if self.hosted:
+                candidate.chmod(0o755)
             os.rename(candidate, self.public(release).parent)
+            if self.hosted:
+                self.public(release).parent.chmod(0o555)
             sync_dir(self.releases)
 
     def retain_assets(self, release):
@@ -324,7 +350,7 @@ class Publisher:
         else:
             # The disposable lab certificate is self-signed, on an isolated network.
             connection = http.client.HTTPSConnection(
-                "apache", 8443, timeout=5, context=ssl._create_unverified_context())
+                "apache", 8443, timeout=5, context=ssl.create_default_context(cafile="/trust/lab.crt"))
 
         def get(path, status=200):
             connection.request("GET", path)

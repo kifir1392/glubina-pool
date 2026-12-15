@@ -20,17 +20,26 @@ if ! docker run --rm --network none --read-only \
 fi
 
 bash deploy/integrations.sh "$artifact/release.tar.gz" "$artifact/job.json"
-summary=$(python3 - "$artifact/job.json" <<'PY'
+summary=$(python3 - "$artifact" "$commit" <<'PY'
 import json
 from pathlib import Path
 import sys
 
-job = json.loads(Path(sys.argv[1]).read_text())
+sys.path.insert(0, "deploy")
+from static_bundle import build
+
+artifact = Path(sys.argv[1])
+job = json.loads((artifact / "job.json").read_text())
+if not job["release"].startswith(sys.argv[2] + "-"):
+    sys.exit("Unexpected release commit")
+checksum = build(artifact, artifact / "staging", job["release"], job["sha256"])
 print("### Verified Glubina release")
 print(f'- Release ID: `{job["release"]}`')
 print(f'- Archive SHA-256: `{job["sha256"]}`')
+print(f'- Staging static.json SHA-256: `{checksum}`')
 PY
 )
+node deploy/test-static-browser.mjs "$artifact/staging"
 printf '%s\n' "$summary"
 if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
     printf '%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"

@@ -27,7 +27,7 @@ HANDLER = Path("/inputs/send-form.php")
 def http(path, status=200, data=None, port=8443):
     if port == 8443:
         connection = client.HTTPSConnection(
-            "apache", port, context=ssl._create_unverified_context(), timeout=5)
+            "apache", port, context=ssl.create_default_context(cafile="/trust/lab.crt"), timeout=5)
     else:
         connection = client.HTTPConnection("apache", port, timeout=5)
     try:
