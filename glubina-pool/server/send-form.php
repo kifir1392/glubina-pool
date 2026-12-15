@@ -11,6 +11,16 @@ set_exception_handler(static function (Throwable $error): void {
 });
 
 
+// Only the authenticated, temporary local include defines this constant.
+if (defined('GLUBINA_PUBLICATION_PROBE') && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    $directory = sharedDirectory();
+    if (!$directory || !is_writable($directory . '/logs') ||
+        telegramConfig($directory . '/config')[0] !== 'configured') {
+        return false;
+    }
+    return 'shared-receipts-v1';
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     if (getenv('GLUBINA_LAB') === '1') {
         header('X-Lab-PHP: ' . PHP_VERSION);
@@ -28,6 +38,8 @@ function leadFailure(int $status, string $message): never {
 }
 
 function sharedDirectory(): ?string {
+    $live = basename(__DIR__) === 'glubina-pool.ru' && basename(dirname(__DIR__)) === 'www';
+    $expected = dirname(__DIR__, 2) . '/glubina-shared';
     $configured = getenv('GLUBINA_SHARED');
     if ($configured === false) {
         $configured = $_SERVER['GLUBINA_SHARED'] ?? null;
@@ -37,12 +49,18 @@ function sharedDirectory(): ?string {
         basename(dirname(__DIR__, 2)) === 'releases' && basename(dirname(__DIR__, 3)) === 'glubina-prod') {
         $configured = dirname(__DIR__, 4) . '/glubina-shared';
     }
+    if ($live) {
+        $configured ??= $expected;
+        if ($configured !== $expected) {
+            return null;
+        }
+    }
     if (!is_string($configured) || !$configured || $configured[0] !== '/') {
         return null;
     }
     $shared = @realpath($configured);
     $permissions = $shared ? @fileperms($shared) : false;
-    $managed = basename(dirname(__DIR__, 3)) === 'glubina-prod';
+    $managed = $live || basename(dirname(__DIR__, 3)) === 'glubina-prod';
     if ($shared !== $configured || !is_dir($shared) || $permissions === false ||
         ($permissions & ($managed ? 0077 : 0022)) !== 0) {
         return null;
@@ -54,7 +72,7 @@ function sharedDirectory(): ?string {
     }
     $roots = [$releaseTree, $documentRoot];
     if ($managed) {
-        $roots[] = dirname(__DIR__, 4) . '/www';
+        $roots[] = $live ? dirname(__DIR__) : dirname(__DIR__, 4) . '/www';
     }
     foreach ($roots as $protected) {
         if (!$shared || str_starts_with($shared . '/', $protected . '/') ||
@@ -157,6 +175,14 @@ $name = trim($_POST['name'] ?? '');
 $phone = trim($_POST['phone'] ?? '');
 $message = trim($_POST['message'] ?? '');
 $shared = sharedDirectory();
+if (basename(__DIR__) === 'glubina-pool.ru' && basename(dirname(__DIR__)) === 'www') {
+    $release = trim((string) @file_get_contents(__DIR__ . '/release-id.txt'));
+    if (!$shared || !preg_match('/^[a-f0-9]{7,40}-[a-f0-9]{64}$/D', $release) ||
+        !privateFile($shared, 'accept.json', 0077) ||
+        json_decode((string) @file_get_contents($shared . '/accept.json'), true) !== $release) {
+        leadFailure(503, $failureMessage);
+    }
+}
 $leadsDir = $shared ? $shared . '/logs' : '';
 $ip = $_SERVER['REMOTE_ADDR'] ?? '';
 $lead = ['ip' => $ip, 'name' => $name, 'phone' => $phone, 'message' => $message];

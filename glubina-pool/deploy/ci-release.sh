@@ -39,6 +39,9 @@ print(f'- Archive SHA-256: `{job["sha256"]}`')
 print(f'- Staging static.json SHA-256: `{checksum}`')
 PY
 )
+tar -cf "$artifact/executor.tar" -C "$PWD/deploy" regru.py release.py delivery_guard.py static_bundle.py \
+    -C "$PWD/../scripts" check_publication.py -C "$PWD/public" --transform='s|^\.htaccess$|production.htaccess|' .htaccess
+summary+=$'\n'"- Executor SHA-256: $(sha256sum "$artifact/executor.tar" | cut -d' ' -f1)"
 node deploy/test-static-browser.mjs "$artifact/staging"
 printf '%s\n' "$summary"
 if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then

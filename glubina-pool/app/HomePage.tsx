@@ -1056,7 +1056,7 @@ export default function Home() {
                 <div className="stat-label">лет технической и монтажной практики</div>
               </div>
               <div className="stat-card">
-                <div className="stat-number"><span>до</span> 5</div>
+                <div className="stat-number"><span className="stat-prefix">до</span> 5</div>
                 <div className="stat-label">лет гарантии на оборудование по условиям производителя</div>
               </div>
               <div className="stat-card">

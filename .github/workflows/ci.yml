@@ -61,6 +61,7 @@ jobs:
           path: |
             ${{ runner.temp }}/glubina-artifact/release.tar.gz
             ${{ runner.temp }}/glubina-artifact/job.json
+            ${{ runner.temp }}/glubina-artifact/executor.tar
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

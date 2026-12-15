@@ -164,6 +164,11 @@ a {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  /* Затухание лучей и бликов до границы с секцией услуг. */
+  --hero-fade: linear-gradient(to bottom, #000 55%, rgb(0 0 0 / 85%) 67%,
+    rgb(0 0 0 / 42%) 80%, rgb(0 0 0 / 8%) 93%, transparent 100%);
+  -webkit-mask-image: var(--hero-fade);
+  mask-image: var(--hero-fade);
 }
 
 .hero-bg-blob-1 {
@@ -803,18 +808,22 @@ a {
 .stat-number {
   font-size: 3rem;
   font-weight: 700;
-  color: white;
+  color: var(--accent);
   line-height: 1;
   margin-bottom: 0.5rem;
 }
 
 .stat-number span {
-  color: #3b82f6;
+  color: inherit;
+}
+
+.stat-number .stat-prefix {
+  color: #fff;
 }
 
 .stat-label {
   font-size: 0.875rem;
-  color: #9ca3af;
+  color: #fff;
   line-height: 1.4;
 }
 

@@ -14,6 +14,7 @@ docker run --rm --pull never --network none --read-only \
     -v "$PWD:/tools:ro" --entrypoint python3 "${project}-publisher" -B /tools/test_delivery.py
 docker run --rm --pull never --network none --read-only --tmpfs /tmp --user 1000:1000 \
     -v "$PWD:/app/deploy:ro" -v "$PWD/../server/send-form.php:/app/server/send-form.php:ro" \
+    -v "$PWD/../../scripts/check_publication.py:/app/check_publication.py:ro" -e PYTHONPATH=/app \
     -v "$PWD/../public/.htaccess:/app/public/.htaccess:ro" \
     --entrypoint python3 "${project}-publisher" -B /app/deploy/test_regru.py
 "${compose[@]}" up -d

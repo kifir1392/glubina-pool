@@ -17,6 +17,9 @@ import subprocess
 import sys
 import tempfile
 
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import static_bundle as static
 from delivery_guard import check_target, run
 from release import (Publisher, RELEASE, STATIC, atomic_json, digest, inventory,
@@ -62,18 +65,32 @@ def audit_stage(bundle, rid, sha):
     print("Authenticated preview verified", rid)
 
 
-PHP = """<?php
-header('Cache-Control: no-store');
-if (!hash_equals('%s', hash('sha256', $_SERVER['HTTP_X_PROBE'] ?? ''))) {
-    http_response_code(404); exit;
-}
-header('Content-Type: application/json');
-echo json_encode([basename(dirname(__DIR__)), PHP_VERSION, PHP_SAPI,
-    hash_file('sha256', __DIR__.'/send-form.php'),
-    ini_get('display_errors'), ini_get('display_startup_errors'), ini_get('log_errors'),
-    ini_get('opcache.enable'), ini_get('opcache.validate_timestamps'),
-    ini_get('opcache.revalidate_freq'), ini_get('realpath_cache_ttl')]);
-"""
+DISABLED = b"<?php header('Cache-Control: no-store'); http_response_code(503); exit;"
+DENY_FORM = b'\n<Files "send-form.php">\nRequire all denied\n</Files>\n'
+
+
+def safe_asset(path):
+    return (path.name.lower() not in ("telegram.json", "tg-config.json", "config.json")
+            and not path.name.lower().startswith("receipts-")
+            and not any(part.startswith(".") or "\\" in part for part in path.parts)
+            and not re.search(r"\.(?:php\d*|phtml|phar|cgi|pl|shtml)(?:\.|$)", str(path), re.I)
+            and path.suffix.lower() in {".html", ".htm", ".js", ".css", ".txt", ".json", ".xml",
+                                        ".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif",
+                                        ".woff", ".woff2", ".ttf", ".ico", ".pdf", ".mp4", ".webm"})
+
+
+def safe_tree(root):
+    require(root.is_dir() and not root.is_symlink(), "invalid directory")
+    for path in root.rglob("*"):
+        require(static.regular(path, directory=path.is_dir())
+                and path.lstat().st_dev == root.stat().st_dev, "unexpected link or device")
+
+
+def move(src, dst):
+    require(not dst.exists() and not dst.is_symlink(), "occupied destination")
+    src.rename(dst)
+    sync_dir(src.parent)
+    sync_dir(dst.parent)
 
 
 def capacity(root, size, count):
@@ -84,6 +101,8 @@ def capacity(root, size, count):
 
 class HostPublisher(Publisher):
     hosted = True
+    quota_confirmed = False
+    cache_confirmed = False
     php = "/opt/php/8.3/bin/php"
 
     # Git public/.htaccess, transferred separately with the trusted executor.
@@ -156,65 +175,88 @@ class HostPublisher(Publisher):
                 parent.chmod(0o555)
         self.check(rid)
 
-    def cleanup(self):
-        marker = self.state / "probe.json"
-        if marker.exists():
-            rid, name = json.loads(marker.read_text())
-            require(re.fullmatch(r"probe-[0-9a-f]{48}\.php", name), "bad probe journal")
-            public = self.public(rid)
-            public.chmod(0o755)
-            try:
-                (public / name).unlink(missing_ok=True)
-                sync_dir(public)
-            finally:
-                public.chmod(0o555)
-            marker.unlink()
-            sync_dir(self.state)
+    @property
+    def web(self):
+        return self.root.parent / "www" / HOST
 
-    def recover(self):
-        self.cleanup()
-        for folder in self.state.glob("extract-*"):
-            for directory, _, _ in os.walk(folder):
-                Path(directory).chmod(0o700)
-            shutil.rmtree(folder)
-        for folder in self.incoming.iterdir():
-            self.discard(folder.name)
-        super().recover()
+    @property
+    def shared(self):
+        return self.root.parent / "glubina-shared"
 
-    def probe(self, rid, candidate=False):
-        files = self.check(rid)
-        public = self.public(rid)
-        if candidate:
-            subprocess.run([self.php, "-l", str(public / "send-form.php")],
-                           check=True, stdout=subprocess.DEVNULL)
-            return
-        require(get(HOST, "/release-id.txt") == (rid + "\n").encode(), "wrong live release")
-        for name in ("index.html", next(n for n in files if n.startswith(STATIC))):
-            require(hashlib.sha256(get(HOST, "/" if name == "index.html" else "/" + name))
-                    .hexdigest() == files[name][1], "wrong HTTPS bytes")
-        name = "probe-" + secrets.token_hex(24) + ".php"
-        token = secrets.token_hex(32)
-        atomic_json(self.state / "probe.json", [rid, name])
-        try:
-            public.chmod(0o755)
-            with (public / name).open("x") as output:
-                output.write(PHP % hashlib.sha256(token.encode()).hexdigest())
-            public.chmod(0o555)
-            data = json.loads(get(HOST, "/" + name, token))
-            require(len(data) == 11 and data[0] == rid and re.fullmatch(r"8\.3\.\d+", data[1])
-                    and data[2] in ("cgi-fcgi", "fpm-fcgi")
-                    and data[3] == files["send-form.php"][1]
-                    and all(x in ("", "0", "Off") for x in data[4:6])
-                    and data[6] in ("1", "On")
-                    and all(re.fullmatch(r"[0-9]*", x) for x in data[7:]), "PHP probe failed")
-            print("PHP, SAPI, OPcache, timestamps, frequency, realpath TTL", *data[1:3], *data[7:])
-        finally:
-            self.cleanup()
+    def configure(self):
+        # Never overwrite existing secrets or take credentials in argv.
+        for folder in (self.shared, self.shared / "logs", self.shared / "config"):
+            folder.mkdir(mode=0o700, exist_ok=True)
+            require(folder.resolve(strict=True) == folder and folder.stat().st_mode & 0o777 == 0o700,
+                    "invalid private directory")
+        path = self.shared / "config/telegram.json"
+        if path.exists():
+            return self.private()
+        require(sys.stdin.isatty(), "interactive configuration required")
+        token = getpass.getpass("New bot token > ")
+        chat = getpass.getpass("Chat ID > ")
+        require(re.fullmatch(r"[0-9]{5,20}:[A-Za-z0-9_-]{20,100}", token)
+                and re.fullmatch(r"-?[0-9]{1,20}", chat), "invalid private configuration")
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "w") as out:
+            json.dump({"token": token, "chat_id": chat}, out)
+            out.flush()
+            os.fsync(out.fileno())
+        sync_dir(path.parent)
 
-    def restore(self, operation):
-        self.check(operation["previous"])
-        self.retain_assets(operation["previous"])
-        super().restore(operation)
+    def private(self):
+        for folder in (self.shared, self.shared / "logs", self.shared / "config"):
+            require(folder.resolve(strict=True) == folder and folder.is_dir()
+                    and folder.stat().st_mode & 0o777 == 0o700, "private directory permissions")
+        config = self.shared / "config/telegram.json"
+        require(static.regular(config) and config.stat().st_mode & 0o777 == 0o600,
+                "private configuration required")
+        for path in (self.shared / "logs").iterdir():
+            require(static.regular(path) and not path.stat().st_mode & 0o077, "unsafe private log")
+        require(not (self.shared / "accept.json").is_symlink(), "invalid gate")
+
+    def gate(self, rid=None):
+        path = self.shared / "accept.json"
+        require(self.shared.resolve(strict=True) == self.shared, "invalid private path")
+        if rid is None:
+            path.unlink(missing_ok=True)
+            sync_dir(self.shared)
+        else:
+            self.private()
+            require(self.active() == rid and RELEASE.fullmatch(rid), "wrong live release")
+            with tempfile.NamedTemporaryFile(dir=self.shared, delete=False) as out:
+                out.write(json.dumps(rid).encode())
+                out.flush()
+                os.fsync(out.fileno())
+            os.replace(out.name, path)
+            sync_dir(self.shared)
+
+    def enroll(self):
+        self.validate_web()
+        require(not self.journal.exists() and not (self.web / "release-id.txt").exists()
+                and (self.web / "index.html").is_file() and (self.web / "send-form.php").is_file(),
+                "unexpected initial site")
+        atomic_json(self.journal, {"status": "idle", "active": None, "inode": self.web.stat().st_ino})
+
+    def validate_web(self):
+        require(self.web.resolve() == self.web and not self.web.is_symlink()
+                and self.web.parent.stat().st_dev == self.root.stat().st_dev, "unsafe web path")
+        if self.web.exists():
+            safe_tree(self.web)
+
+    def active(self):
+        self.validate_web()
+        state = json.loads(self.journal.read_text())
+        require(state["status"] == "idle" and self.web.stat().st_ino == state["inode"],
+                "unexpected directory or pending recovery")
+        rid = state["active"]
+        marker = self.web / "release-id.txt"
+        if rid:
+            require(RELEASE.fullmatch(rid) and marker.read_bytes() == (rid + "\n").encode(),
+                    "wrong live ID")
+        else:
+            require(not marker.exists(), "unexpected release")
+        return rid
 
     def import_file(self, source, rid, sha):
         attempt = secrets.token_hex(16)
@@ -227,12 +269,143 @@ class HostPublisher(Publisher):
             if (self.incoming / attempt).exists():
                 self.discard(attempt)
 
-    def first(self, rid):
-        require(not self.journal.exists() and self.active() in (None, rid), "already initialized")
-        self.probe(rid, candidate=True)
-        self.retain_assets(rid)
-        self.switch("current", rid)
-        self.save({"target": rid, "previous": None}, "initial")
+    def probe(self, rid, candidate=False):
+        files = self.check(rid)
+        if candidate:
+            require(not any(n == "kp" or n.startswith("kp/") for n in files), "reserved kp path")
+            subprocess.run([self.php, "-l", str(self.public(rid) / "send-form.php")],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        from check_publication import audit
+        require(audit(self, rid, files, php_probe=True, quota=self.quota_confirmed,
+                      cache_confirmed=self.cache_confirmed) == 0, "live acceptance failed")
+
+    def finish(self, rid):
+        atomic_json(self.journal, {"status": "idle", "active": rid, "inode": self.web.stat().st_ino})
+
+    def recover(self):
+        from check_publication import cleanup
+        self.validate_web()
+        cleanup(self)
+        op = json.loads(self.journal.read_text())
+        if op["status"] != "idle":
+            require(op["status"] == "switch" and re.fullmatch("[a-f0-9]{32}", op["tx"]),
+                    "unknown operation")
+            work = self.root / "history" / op["tx"]
+            self.gate()
+            if self.web.exists() and self.web.stat().st_ino == op["before"]:
+                require(not (work / "archive").exists(), "unexpected archive")
+            else:
+                require((work / "archive").stat().st_ino == op["before"], "wrong archive")
+                if self.web.exists() and self.web.stat().st_ino == op["after"]:
+                    move(self.web, work / "failed")
+                if not self.web.exists():
+                    fallback = work / "fallback"
+                    require(fallback.stat().st_ino == op["backup"] and
+                            inventory(fallback) == op["fallback"], "recovery copy changed")
+                    move(fallback, self.web)
+                require(self.web.stat().st_ino == op["backup"] and inventory(self.web) == op["fallback"],
+                        "unexpected restored directory")
+            self.finish(op["previous"])
+        self.active()
+        for folder in self.state.glob("extract-*"):
+            for directory, _, _ in os.walk(folder):
+                Path(directory).chmod(0o700)
+            shutil.rmtree(folder)
+        for folder in self.incoming.iterdir():
+            self.discard(folder.name)
+
+    def activate(self, rid, rollback=False):
+        require(self.quota_confirmed, "account quota confirmation required")
+        previous = self.active()
+        require(previous != rid, "already active")
+        if rid is None:
+            require(rollback and previous, "no legacy rollback")
+            saved = json.loads((self.state / "legacy.json").read_bytes())
+            require(re.fullmatch("[a-f0-9]{32}", saved["tx"]), "invalid legacy record")
+            source = self.root / "history" / saved["tx"] / "fallback"
+            require(inventory(source) == saved["files"] and (source / "send-form.php").read_bytes()
+                    == DISABLED, "unsafe legacy rollback")
+        else:
+            self.private()
+            self.probe(rid, candidate=True)
+            if rollback:
+                require((self.state / (rid + ".verified")).is_file(), "unverified rollback target")
+            self.retain_assets(rid)
+            source = self.public(rid)
+        live = inventory(self.web)
+        if previous:
+            self.check(previous)
+            for name, value in inventory(self.public(previous)).items():
+                require(live.get(name) == value, "active release changed")
+        else:
+            require("index.html" in live and "send-form.php" in live, "incomplete legacy site")
+        expected = inventory(source)
+        if rid is None:
+            expected = {n: v for n, v in expected.items() if not n.startswith("kp/")}
+        require(any(n.startswith("kp/") for n in live), "missing existing proposals")
+        static_files = {n: v for n, v in live.items() if n.startswith(("kp/", STATIC))}
+        for name, value in static_files.items():
+            require(safe_asset(Path(name)) and expected.setdefault(name, value) == value,
+                    "unsafe or conflicting public resource")
+        # Never put legacy logs, PHP or configuration back into a public directory.
+        restore = dict(live) if previous else {
+            n: v for n, v in live.items() if safe_asset(Path(n)) and
+            Path(n).parts[0].lower() not in ("leads", "logs", "config", "private", "shared", "secrets")
+        }
+        for name, value in expected.items():
+            if name.startswith(STATIC):
+                require(restore.setdefault(name, value) == value, "rollback asset collision")
+        total = list(expected.values()) + list(restore.values())
+        capacity(self.root, sum(v[0] for v in total), 2 * len(total))
+        tx = secrets.token_hex(16)
+        work = self.root / "history" / tx
+        work.mkdir(parents=True, mode=0o700)
+        new, fallback = work / "new", work / "fallback"
+        for folder, items, primary, extra in ((new, expected, source, self.web),
+                                               (fallback, restore, self.web, source)):
+            folder.mkdir(mode=0o755)
+            for name in items:
+                path = folder / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                src = primary / name
+                if folder == new and name.startswith("kp/"):
+                    src = self.web / name
+                shutil.copyfile(src if src.is_file() else extra / name, path)
+                path.chmod(0o644)
+            for directory, _, _ in os.walk(folder):
+                Path(directory).chmod(0o755)
+            require(inventory(folder) == items, "prepared directory mismatch")
+        if previous is None:
+            (fallback / "send-form.php").write_bytes(DISABLED)
+            (fallback / ".htaccess").write_bytes((source / ".htaccess").read_bytes() + DENY_FORM)
+            for name in ("send-form.php", ".htaccess"):
+                (fallback / name).chmod(0o644)
+        require(inventory(self.web) == live and self.active() == previous, "site changed during preparation")
+        atomic_json(work / "inventory.json", live)
+        self.gate()
+        op = {"status": "switch", "tx": tx, "previous": previous, "target": rid,
+              "before": self.web.stat().st_ino, "after": new.stat().st_ino,
+              "backup": fallback.stat().st_ino, "fallback": inventory(fallback)}
+        atomic_json(self.journal, op)
+        try:
+            move(self.web, work / "archive")
+            move(new, self.web)
+            require(inventory(self.web) == expected, "installed content changed")
+            if rid is None:
+                require(hashlib.sha256(get(HOST, "/")).hexdigest() == expected["index.html"][1],
+                        "legacy home mismatch")
+                get(HOST, "/send-form.php", expected=(403, 503))
+            else:
+                self.probe(rid)
+                if previous is None:
+                    atomic_json(self.state / "legacy.json", {"tx": tx, "files": op["fallback"]})
+                atomic_json(self.state / (rid + ".verified"), True)
+            self.finish(rid)
+        except Exception:
+            self.recover()
+            raise
+        print("Verified", rid, "POST disabled until explicit enable")
 
 
 def stage(root, web, action, bundle=None, rid=None, sha=None):
@@ -330,18 +503,20 @@ def main():
     parser.add_argument("rid", nargs="?")
     parser.add_argument("sha", nargs="?")
     parser.add_argument("attempt", nargs="?")
+    parser.add_argument("--quota-confirmed", action="store_true")
+    parser.add_argument("--cache-confirmed", action="store_true")
     args = parser.parse_args()
     prod = args.target == "production"
     action, rid = args.action, args.rid
-    actions = ("first", "confirm", "publish", "rollback") if prod else ("install", "accept")
+    actions = ("publish", "rollback", "enable") if prod else ("install", "accept")
     require(action in ("init", "recover", *actions), "wrong operation")
-    if action in actions:
+    if action in actions and not (prod and action == "rollback" and rid == "legacy"):
         require(RELEASE.fullmatch(rid or ""), "bad release")
     home = Path.home()
     root = home / ("glubina-prod" if prod else "glubina-staging")
     host = HOST if prod else static.HOST
     source = None
-    if action in ("install", "accept", "first", "publish"):
+    if action in ("install", "accept", "publish"):
         require(re.fullmatch("[a-f0-9]{64}", args.sha or "") and
                 re.fullmatch("[a-f0-9]{32}", args.attempt or ""), "bad upload arguments")
         source = home / "glubina-uploads" / args.target / args.attempt
@@ -349,18 +524,29 @@ def main():
             source /= "release.tar.gz"
         require(source.resolve(strict=True) == source and static.regular(source, not prod),
                 "unsafe upload")
+    if prod and action in actions:
+        require(args.quota_confirmed, "confirm remaining account quota")
     if prod or action == "accept":
         phrase = " ".join(filter(None, [host, action, rid, args.sha]))
         require(sys.stdin.isatty() and input("Type " + phrase + " > ") == phrase, "cancelled")
     require(home.is_absolute() and home.resolve(strict=True) == home, "unsafe home")
-    if action == "init":
+    if action == "init" or (prod and action == "publish" and not root.exists()):
+        if prod:
+            web = home / "www" / HOST
+            require(web.resolve(strict=True) == web and web.is_dir() and
+                    (web / "index.html").is_file() and (web / "send-form.php").is_file()
+                    and not (web / "release-id.txt").exists(), "unexpected web root")
+            safe_tree(web)
         root.mkdir(mode=0o700)
         if not prod:
             web = home / "www" / host
             require(web.resolve(strict=True) == web and web.is_dir(), "unsafe web root")
             atomic_json(root / "stage.json", {"status": "idle", "active": web.stat().st_ino})
+        if prod:
+            HostPublisher(root).enroll()
         check_target(root, host, initialize=True, hosting=True)
-        return
+        if action == "init":
+            return
     with contextlib.ExitStack() as stack:
         fd = os.open(root, os.O_DIRECTORY | os.O_NOFOLLOW)
         stack.callback(os.close, fd)
@@ -373,23 +559,24 @@ def main():
                 audit_stage(source, rid, args.sha)
             return stage(root, home / "www" / static.HOST, action, source, rid, args.sha)
         pub = HostPublisher(root)
+        pub.quota_confirmed = args.quota_confirmed
+        pub.cache_confirmed = args.cache_confirmed
         with pub.locked():
-            pub.recover()
             if action == "recover":
+                pub.recover()
+                print("Active:", pub.active() or "legacy", "verify POST gate before reopening")
                 return
-            if action == "first":
-                pub.import_file(source, rid, args.sha)
-                return pub.first(rid)
-            state = json.loads(pub.journal.read_text())
-            if action == "confirm":
-                require(state["status"] == "initial" and pub.active() == rid, "wrong initial target")
+            require(not (pub.state / "probe.json").exists(), "run recover first")
+            pub.active()
+            if action == "enable":
+                pub.private()
+                require(pub.active() == rid, "wrong target")
                 pub.probe(rid)
-                return pub.save(state, "verified")
-            require(state["status"] in ("verified", "restored") and pub.active(), "unconfirmed site")
-            pub.check(pub.active())
+                return pub.gate(rid)
             if action == "publish":
                 pub.import_file(source, rid, args.sha)
-            pub.activate(rid, rollback=action == "rollback")
+                pub.configure()
+            pub.activate(None if rid == "legacy" else rid, rollback=action == "rollback")
 
 
 if __name__ == "__main__":

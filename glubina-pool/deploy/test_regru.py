@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import check_publication as audit
 import regru as r
 import release
 
@@ -27,23 +28,59 @@ class Host(unittest.TestCase):
         mock.start()
         self.addCleanup(mock.stop)
 
+    def fixture(self):
+        web = self.p.web
+        for directory in ("kp/2026", "leads", "_next/static/chunks"):
+            (web / directory).mkdir(parents=True)
+        for name in ("index.html", "send-form.php", "tg-config.php", "leads/old.log",
+                     "kp/2026/offer.pdf", "_next/static/chunks/legacy.js"):
+            (web / name).write_text("legacy")
+        for folder in (self.p.shared, self.p.shared / "logs", self.p.shared / "config"):
+            folder.mkdir(mode=0o700)
+        config = self.p.shared / "config/telegram.json"
+        config.write_text(json.dumps({"token": "12345:" + "x"*24, "chat_id": "0"}))
+        config.chmod(0o600)
+        self.p.quota_confirmed = True
+        self.p.enroll()
+        mock = patch.object(audit, "request", self.request)
+        mock.start()
+        self.addCleanup(mock.stop)
+
+    def request(self, path, token=None):
+        web = self.p.web
+        if token:
+            file = web / path[1:]
+            self.assertNotIn(token, file.read_text())
+            if self.fail == (web / "release-id.txt").read_text().strip():
+                raise OSError("HTTPS")
+            result = subprocess.check_output(["php", "-r",
+                '$_SERVER["REQUEST_METHOD"]="GET";$_SERVER["HTTP_X_PROBE"]=$argv[1];require $argv[2];',
+                token, file], env={"PATH": os.environ["PATH"]})
+            data = json.loads(result)
+            self.assertEqual(data[0], "shared-receipts-v1")
+            data[3] = ["8.3.37", "cgi-fcgi", "", "", "1", "0", "1", "2", "120"]
+            return 200, {"cache-control": "no-store", "content-type": "application/json"}, json.dumps(data)
+        if path == "/send-form.php":
+            return 405, {"cache-control": "no-store"}, b""
+        if path == "/index.html?check=1":
+            return 301, {"location": "/?check=1"}, b""
+        if path == "/.htaccess":
+            return 403, {}, b""
+        file = web / path[1:]
+        if file.is_dir():
+            file /= "index.html"
+        if not file.exists():
+            return 404, {}, b""
+        return 200, {"cache-control":"no-cache", "x-content-type-options":"nosniff"}, file.read_bytes()
+
     def get(self, host, path, token=None, expected=200):
         if host == r.static.HOST:
             self.assertEqual(expected, 401)
             return
-        rid = self.p.active()
-        public = self.p.public(rid)
-        if token:
-            file = public / path[1:]
-            self.assertNotIn(token, file.read_text())
-            if self.fail == rid:
-                raise OSError("HTTPS")
-            result = subprocess.check_output(["php", "-r",
-                '$_SERVER["HTTP_X_PROBE"]=$argv[1];require $argv[2];', token, file])
-            data = json.loads(result)
-            self.assertEqual(data[0], rid)
-            return json.dumps([rid, "8.3.37", "cgi-fcgi", data[3], "", "", "1", "1", "1", "2", "120"])
-        return (public / (path[1:] or "index.html")).read_bytes()
+        if path == "/send-form.php":
+            self.assertEqual((self.p.web / "send-form.php").read_bytes(), r.DISABLED)
+            return
+        return (self.p.web / "index.html").read_bytes()
 
     def build(self, label, asset=None):
         base = self.home / label
@@ -54,7 +91,7 @@ class Host(unittest.TestCase):
             (out / name).write_text("<head></head>" + label)
         (out / f"_next/static/chunks/{asset or label * 13}.js").write_text(label)
         php = base / "send-form.php"
-        php.write_text("<?php echo 1;")
+        php.write_bytes((Path(__file__).parent.parent / "server/send-form.php").read_bytes())
         archive = base / "release.tar.gz"
         job = release.build(out, php, label * 7, archive)
         (base / "job.json").write_text(json.dumps(job))
@@ -63,9 +100,8 @@ class Host(unittest.TestCase):
 
     def initial(self):
         a = self.build("a")
-        self.p.first(a)
-        self.p.probe(a)
-        self.p.save({"target": a, "previous": None}, "verified")
+        self.fixture()
+        self.p.activate(a)
         return a
 
     def test_managed_rules(self):
@@ -91,32 +127,168 @@ class Host(unittest.TestCase):
     def test_roundtrip(self):
         a = self.initial()
         b = self.build("b")
-        self.p.activate(b)
-        for rid in (b, a):
-            if rid == a:
-                self.p.activate(a, rollback=True)
+        archive = next((self.root / "history").glob("*/archive"))
+        self.assertEqual((archive / "leads/old.log").read_text(), "legacy")
+        self.assertFalse((self.p.web / "tg-config.php").exists())
+        self.p.gate(a)
+        receipt = self.p.shared / "logs/receipts-aa.json"
+        receipt.write_text("{}")
+        receipt.chmod(0o600)
+        for rid in (b, a, None):
+            self.p.activate(rid, rollback=rid != b)
             self.assertEqual(self.p.active(), rid)
-            self.assertEqual(sorted(x.read_text() for x in self.p.public(rid).rglob("*.js")), ["a","b"])
-            self.p.check(rid)
-        self.assertFalse(any(self.root.rglob("probe-*")))
+            self.assertEqual(sorted(x.read_text() for x in self.p.web.rglob("*.js")), ["a", "b", "legacy"])
+            self.assertEqual((self.p.web / "kp/2026/offer.pdf").read_text(), "legacy")
+            self.assertEqual(receipt.read_text(), "{}")
+            self.assertFalse((self.p.shared / "accept.json").exists())
+            r.check_target(self.root, r.HOST, hosting=True)
+        self.assertFalse((self.p.web / "leads").exists())
+        self.assertFalse(any(self.p.web.rglob("probe-*")))
         self.assertFalse(list(self.p.incoming.iterdir()))
 
     def test_fault(self):
-        a = self.initial()
-        self.fail = self.build("b")
-        with self.assertRaises(OSError):
+        self.fixture()
+        self.fail = self.build("a")
+        with self.assertRaises(ValueError):
             self.p.activate(self.fail)
-        self.assertEqual(self.p.active(), a)
+        self.assertIsNone(self.p.active())
+        self.assertEqual((self.p.web / "send-form.php").read_bytes(), r.DISABLED)
+        self.assertFalse((self.p.web / "tg-config.php").exists())
+        self.fail = None
+        self.p.activate(self.build("b"))
+        self.fail = self.build("c")
+        before = self.p.active()
+        with self.assertRaises(ValueError):
+            self.p.activate(self.fail)
+        self.assertEqual(self.p.active(), before)
         self.assertFalse(any(self.root.rglob("probe-*")))
-        name = "probe-" + "0"*48 + ".php"
-        release.atomic_json(self.p.state / "probe.json", [a, name])
-        self.p.public(a).chmod(0o755)
-        (self.p.public(a) / name).touch()
-        self.p.save({"target": self.fail, "previous": a}, "prepared")
-        self.p.switch("current", self.fail)
-        self.p.recover()
-        self.assertEqual(self.p.active(), a)
-        self.assertFalse(any(self.root.rglob("probe-*")))
+        self.assertFalse(any(self.p.web.rglob("probe-*")))
+
+    def test_interrupted(self):
+        a = self.initial()
+        b = self.build("b")
+        original = r.move
+        for event in ("archive", self.p.web.name, "probe"):
+            def interrupt(src, dst):
+                original(src, dst)
+                if dst.name == event or (event == "probe" and dst.name.startswith("probe-")):
+                    raise KeyboardInterrupt
+            with patch.object(r, "move", interrupt), self.assertRaises(KeyboardInterrupt):
+                self.p.activate(b)
+            r.check_target(self.root, r.HOST, hosting=True)
+            self.p.recover()
+            self.p.recover()
+            self.assertEqual(self.p.active(), a)
+            self.assertFalse(any(self.p.web.rglob("probe-*")))
+
+    def test_reject_unsafe(self):
+        self.fixture()
+        a = self.build("a")
+        for name in ("shell.php", "file.php.jpg", "telegram.json", ".htaccess"):
+            path = self.p.web / "kp" / name
+            path.touch()
+            with self.assertRaises(ValueError):
+                self.p.activate(a)
+            path.unlink()
+        (self.p.web / "kp/alias").symlink_to(self.p.shared)
+        with self.assertRaises(ValueError):
+            self.p.activate(a)
+
+    def test_audit(self):
+        a = self.initial()
+        files = self.p.check(a)
+        self.assertEqual(audit.audit(self.p, a, files), 2)
+        self.assertEqual(audit.audit(self.p, a, files, php_probe=True), 2)
+        with patch.object(audit, "request", return_value=(200, {}, b"bad")):
+            self.assertEqual(audit.audit(self.p, a, files), 1)
+        with patch.object(audit, "request", side_effect=OSError):
+            self.assertEqual(audit.audit(self.p, a, files), 2)
+        with patch.object(audit, "request", side_effect=lambda path, token=None:
+                          (200, {"content-type": "application/json", "cache-control": "no-store"}, b"{}")
+                          if token else self.request(path)):
+            self.assertEqual(audit.audit(self.p, a, files, quota=True, php_probe=True), 1)
+        self.assertFalse(any(self.p.web.rglob("probe-*")))
+        src = self.home / "a"
+        bundle = self.home / "bundle"
+        sha = release.digest(src / "release.tar.gz")
+        checksum = r.static.build(src, bundle, a, sha)
+        path = bundle / "static.json"
+        audit.static_manifest(path, checksum, a, files, sha)
+        data = json.loads(path.read_text())
+        data["files"]["index.html"] = {"sha256": sha}
+        path.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            audit.static_manifest(path, release.digest(path), a, files, sha)
+
+    def test_configure_once(self):
+        with patch.object(r.sys.stdin, "isatty", return_value=True), patch.object(
+                r.getpass, "getpass", side_effect=["12345:" + "x"*24, "-123"]):
+            self.p.configure()
+            saved = release.inventory(self.p.shared)
+            self.p.configure()
+            self.assertEqual(release.inventory(self.p.shared), saved)
+        self.assertEqual((self.p.shared / "config/telegram.json").stat().st_mode & 0o777, 0o600)
+
+    def test_real_gate(self):
+        a = self.initial()
+        fixture = self.p.shared / "config/telegram-response.json"
+        fixture.write_text('{"ok":true}')
+        logs = self.p.shared / "logs"
+
+        def post():
+            code = """
+                $_SERVER['REQUEST_METHOD']='POST';
+                $_POST = ['name'=>'Synthetic', 'phone'=>'+7 (000) 000-00-00', 'consent'=>'1',
+                          'ts'=>(string)(microtime(true)*1000-3000),
+                          'request_id'=>'12345678-1234-4234-8234-123456789abc'];
+                require $argv[1];
+            """
+            return json.loads(subprocess.check_output(
+                ["php", "-d", "sendmail_path=/bin/false", "-r", code, self.p.web / "send-form.php"],
+                env={"PATH": os.environ["PATH"], "GLUBINA_LAB": "1"}))["success"]
+
+        self.assertFalse(post())
+        self.assertEqual(release.inventory(logs), {})
+        self.p.gate(a)
+        self.assertTrue(post())
+        saved = release.inventory(logs)
+        self.assertTrue(any(name.startswith("receipts-") for name in saved))
+        b = self.build("b")
+        self.p.activate(b)
+        self.assertFalse(post())
+        self.p.gate(b)
+        self.assertTrue(post())
+        self.p.activate(a, rollback=True)
+        self.assertFalse(post())
+        self.p.gate(a)
+        self.assertTrue(post())
+        self.assertEqual(release.inventory(logs), saved)
+
+    def test_cli_production(self):
+        self.fixture()
+        rid = self.build("a")
+        attempt = "1" * 32
+        upload = self.home / "glubina-uploads/production" / attempt
+        upload.mkdir(parents=True)
+        archive = upload / "release.tar.gz"
+        archive.write_bytes((self.home / "a/release.tar.gz").read_bytes())
+        sha = release.digest(archive)
+
+        def invoke(action, *args):
+            with patch.object(Path, "home", return_value=self.home), patch.object(
+                    r.sys, "argv", ["regru", "production", action, *args, "--quota-confirmed"]), \
+                    patch.object(r.sys.stdin, "isatty", return_value=True), \
+                    patch("builtins.input", return_value=" ".join([r.HOST, action, *args[:2]])), \
+                    patch.object(r.HostPublisher, "php", "php"), patch.object(r.HostPublisher, "rules", self.p.rules):
+                r.main()
+
+        invoke("publish", rid, sha, attempt)
+        self.assertEqual(self.p.active(), rid)
+        invoke("enable", rid)
+        self.assertTrue((self.p.shared / "accept.json").exists())
+        invoke("rollback", "legacy")
+        self.assertIsNone(self.p.active())
+        self.assertFalse((self.p.shared / "accept.json").exists())
 
     def test_collision(self):
         a = self.initial()

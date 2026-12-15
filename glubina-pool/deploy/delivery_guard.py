@@ -27,7 +27,7 @@ def check_target(root, host, *, initialize=False, hosting=False):
         path = pending.pop()
         entry = path.lstat()
         require(entry.st_dev == info.st_dev, "unexpected nested filesystem")
-        if (not hosting or host != "test.glubina-pool.ru") and path.parent == root and path.name in (
+        if not hosting and path.parent == root and path.name in (
                 "current", "candidate", "current.new", "candidate.new"):
             target = Path(os.readlink(path))
             require(len(target.parts) == 3 and target.parts[0] == "releases"

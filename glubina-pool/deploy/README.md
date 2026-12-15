@@ -159,4 +159,6 @@ bash deploy/ci-release.sh "$(git rev-parse HEAD)" "$artifact_parent/artifact"
 
 ## REG.RU
 
+Production использует обычный каталог, без переключения ссылок. CI прикладывает executor.tar отдельно от release.tar.gz. Использовать regru.py из проверенного комплекта вместе с check_publication.py и production.htaccess. Управляемые команды publish, enable, recover и rollback описаны в регламенте. Команды first и confirm выведены из эксплуатации.
+
 [Единая инструкция владельца](../../RELEASE_READINESS.md#приёмка-31-для-владельца) описывает regru.py, ограниченный файловый транспорт, проверку, возврат и отдельные разрешения. В Docker bash deploy/test-legacy.sh проверяет возврат к 0f98fcc в двух вкладках Chromium с синтетическими запросами. Нужны история Git с этим объектом, установленный @playwright/test и образ mcr.microsoft.com/playwright:v1.65.2-noble. Сценарий включён в integrations.sh. Также integrations.sh запускает test_regru.py без root. LAB_BROWSER=1 добавляет проверку обеих форм через изолированный Apache с доверенным сертификатом лаборатории.
