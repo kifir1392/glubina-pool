@@ -2,6 +2,10 @@
 
 Даты ниже — даты локальных коммитов и этапов проекта. Они не обозначают даты публикации на хостинге.
 
+## 15 декабря 2026 года · исправление Chromium CI
+
+Устранена ошибка `route.fulfill: Fetch response has been disposed` в Chromium-тестах GitHub CI (analytics.spec.ts, общий обработчик beforeEach). Причина: обработчики `route.fetch()` + `route.fulfill({response})` продолжали выполняться после завершения теста, а `context.close()` освобождает сохранённые тела fetch-ответов раньше закрытия страниц — незавершённый обработчик падал, и ошибка атрибутировалась тесту. Исправление: маршруты завершаются через `unrouteAll({behavior:"wait"})` в teardown фикстуры [isolatedNetwork](glubina-pool/tests/e2e/fixtures.ts) и в лабораторном [test-browser.mjs](glubina-pool/deploy/test-browser.mjs) до закрытия контекста. Бизнес-логика аналитики, проверки согласия и отсутствия внешних запросов не изменялись. Полный прогон Chromium: 32 passed, 16 skipped; целевая регрессия analytics/lead-timer с повторами стабильна; TypeScript и ESLint чистые. Лабораторный Docker-прогон `test-browser.mjs` против Apache с опубликованным выпуском прошёл (обе формы, PHP 8.3.37, без внешних запросов). [Состояние](PROJECT_STATUS.md). Этап 3.1 открыт.
+
 ## 15 декабря 2026 года · ревью Qwen
 
 Добавлена регрессия возврата к 0f98fcc с двумя вкладками и блокировкой POST. Установщик production проверяет управляемый .htaccess отдельно от манифеста CI. Исключены каталоги Python __pycache__. [Результаты](PROJECT_STATUS.md). Этап 3.1 открыт.

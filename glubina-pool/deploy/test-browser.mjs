@@ -5,8 +5,9 @@ const origin = "https://127.0.0.1:" + (process.env.LAB_INTERNAL ? "8443" : "4443
 const browser = await chromium.launch({
   args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
 });
+let context;
 try {
-  const context = await browser.newContext({ serviceWorkers: "block" });
+  context = await browser.newContext({ serviceWorkers: "block" });
   const external = [];
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
@@ -48,5 +49,7 @@ try {
   }
   assert.deepEqual(external, []);
 } finally {
+  // Drain in-flight fetch+fulfill handlers before close disposes their responses.
+  if (context) await context.unrouteAll({ behavior: "wait" });
   await browser.close();
 }

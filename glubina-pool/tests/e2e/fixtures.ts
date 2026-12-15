@@ -18,5 +18,10 @@ export const test = base.extend<{ isolatedNetwork: void }>({
       }
     });
     await use();
+    // Finish in-flight route handlers before the context fixture closes the context.
+    // context.close() disposes stored route.fetch() bodies while pages are still open,
+    // so a handler still awaiting fetch/fulfill would throw and fail the test.
+    for (const page of context.pages()) await page.unrouteAll({ behavior: "wait" });
+    await context.unrouteAll({ behavior: "wait" });
   }, { auto: true }],
 });
